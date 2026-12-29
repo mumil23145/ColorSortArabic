@@ -70,11 +70,16 @@ namespace ColorSortArabic.Runtime
             for (int i=0;i<tubes.Length;i++)
             {
                 marbles[i] = new List<Transform>();
+                var tubeRoot = new GameObject("Tube Root "+(i+1));
+                tubeRoot.transform.position = positions[i];
                 var tube = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                tube.name = "Tube "+(i+1); tube.transform.position = positions[i];
+                tube.name = "Glass Tube "+(i+1); tube.transform.SetParent(tubeRoot.transform,false);
                 tube.transform.localScale = new Vector3(1.2f,1.85f,1.2f);
                 tube.GetComponent<Renderer>().material = Glass();
-                tubes[i] = tube.transform; tubeHits[i] = tube.GetComponent<Collider>();
+                Destroy(tube.GetComponent<Collider>());
+                var hitArea = tubeRoot.AddComponent<BoxCollider>();
+                hitArea.size = new Vector3(1.6f,3.9f,1.1f);
+                tubes[i] = tubeRoot.transform; tubeHits[i] = hitArea;
             }
         }
 
