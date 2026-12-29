@@ -25,5 +25,6 @@ jobs:
           Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
           Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 3
       - name: Run gameplay smoke tests
+        timeout-minutes: 3
         working-directory: GodotPrototype
         run: Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://Tests/GameplaySmoke.gd
