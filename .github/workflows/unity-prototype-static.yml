@@ -65,6 +65,8 @@ jobs:
           assert '"RESTART"' in animation
           assert "moveHistory.Peek()" in animation
           assert "SetSelectedSource(int index)" in animation
+          assert "private int selectedSource = -1;" in animation
+          assert animation.count("selectedSource = -1;") == 1, "Selection resets must go through SetSelectedSource"
           assert "selectionHighlights[i].SetActive(i == index)" in animation
           assert "GameObject[] selectionHighlights" in animation
           assert 'GUI.Button' in animation
