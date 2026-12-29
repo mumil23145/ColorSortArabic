@@ -249,7 +249,7 @@ func _valid_move(source: int, target: int) -> bool:
         return false
     return stacks[target].is_empty() or stacks[target][-1] == stacks[source][-1]
 
-func _move_marble(source: int, target: int) -> void:
+func _move_marble(source: int, target: int, animate: bool = true) -> void:
     var marble: MeshInstance3D = _find_top_marble(source)
     if marble == null:
         return
@@ -258,12 +258,15 @@ func _move_marble(source: int, target: int) -> void:
     marble.reparent(tubes[target], true)
     var start := marble.position
     var finish := Vector3(0, -1.34 + (stacks[target].size() - 1) * SPACING, -0.12)
-    var tween := create_tween()
-    tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-    tween.tween_property(marble, "position", Vector3(0, 0.9, 0.4), 0.28)
-    tween.tween_property(marble, "position", finish, 0.34)
-    busy = true
-    await tween.finished
+    if animate:
+        var tween := create_tween()
+        tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+        tween.tween_property(marble, "position", Vector3(0, 0.9, 0.4), 0.28)
+        tween.tween_property(marble, "position", finish, 0.34)
+        busy = true
+        await tween.finished
+    else:
+        marble.position = finish
     var record := {"source": source, "target": target, "color": color_index}
     history.append(record)
     move_count += 1
@@ -291,7 +294,7 @@ func _is_solved() -> bool:
                 return false
     return true
 
-func _undo() -> void:
+func _undo(animate: bool = true) -> void:
     if busy or history.is_empty():
         return
     var record: Dictionary = history.pop_back()
@@ -300,12 +303,16 @@ func _undo() -> void:
     stacks[record.source].append(color_index)
     if marble:
         marble.reparent(tubes[record.source], true)
-        var tween := create_tween()
-        tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-        tween.tween_property(marble, "position", Vector3(0, 0.9, 0.4), 0.28)
-        tween.tween_property(marble, "position", Vector3(0, -1.34 + (stacks[record.source].size() - 1) * SPACING, -0.12), 0.34)
-        busy = true
-        await tween.finished
+        var finish := Vector3(0, -1.34 + (stacks[record.source].size() - 1) * SPACING, -0.12)
+        if animate:
+            var tween := create_tween()
+            tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+            tween.tween_property(marble, "position", Vector3(0, 0.9, 0.4), 0.28)
+            tween.tween_property(marble, "position", finish, 0.34)
+            busy = true
+            await tween.finished
+        else:
+            marble.position = finish
     move_count = maxi(0, move_count - 1)
     busy = false
     selected = -1
