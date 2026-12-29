@@ -123,6 +123,11 @@ namespace ColorSortArabic.Prototype
             var renderer = highlight.AddComponent<MeshRenderer>();
             filter.sharedMesh = CreateTorusMesh(tubeRadius - 0.025f, 0.065f, 56, 10);
             renderer.sharedMaterial = MakeLitMaterial(new Color(1f, 0.68f, 0.2f), 0.72f, 1f);
+            if (renderer.sharedMaterial.HasProperty("_EmissionColor"))
+            {
+                renderer.sharedMaterial.EnableKeyword("_EMISSION");
+                renderer.sharedMaterial.SetColor("_EmissionColor", new Color(1f, 0.38f, 0.06f) * 0.45f);
+            }
             highlight.SetActive(false);
             return highlight;
         }
