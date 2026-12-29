@@ -21,6 +21,13 @@ namespace ColorSortArabic.Editor
             EditorApplication.delayCall += EnsurePrototypeScene;
         }
 
+        public static void EnsureForBuild()
+        {
+            EnsurePrototypeScene();
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) == null)
+                throw new System.InvalidOperationException("Prototype scene could not be created.");
+        }
+
         [MenuItem("ColorSortArabic/Create or Repair Prototype Scene")]
         private static void EnsurePrototypeScene()
         {
