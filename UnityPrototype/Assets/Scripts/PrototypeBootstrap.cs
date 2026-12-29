@@ -63,7 +63,7 @@ namespace ColorSortArabic.Prototype
 
             var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.name = "Dark Walnut Stage";
-            floor.transform.position = new Vector3(0f, -2.0f, 0.3f);
+            floor.transform.position = new Vector3(0f, -4.0f, 0.3f);
             floor.transform.localScale = new Vector3(12f, 0.25f, 3f);
             floor.GetComponent<Renderer>().material = MakeWalnutMaterial();
 
