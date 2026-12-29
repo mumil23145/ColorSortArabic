@@ -331,7 +331,7 @@ namespace ColorSortArabic.Prototype
             float buttonGap = 12f * scale;
             float buttonWidth = (panelWidth - buttonGap) * 0.5f;
             float buttonHeight = 54f * scale;
-            float buttonY = safeArea.yMin + 16f * scale;
+            float buttonY = Screen.height - safeArea.yMin - 16f * scale - buttonHeight;
             float previousGuiEnabled = GUI.enabled ? 1f : 0f;
 
             GUI.enabled = moveHistory.Count > 0;
