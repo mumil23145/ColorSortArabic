@@ -51,6 +51,9 @@ private class SortView(ctx: Context) : View(ctx) {
     private data class Spark(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val color: Int, val size: Float)
     private val sparks = mutableListOf<Spark>()
     private var ambientPhase = 0f
+    private data class Spark(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val color: Int, val size: Float)
+    private val sparks = mutableListOf<Spark>()
+    private var ambientPhase = 0f
 
     init {
         setLayerType(LAYER_TYPE_SOFTWARE, null)
@@ -106,6 +109,7 @@ private class SortView(ctx: Context) : View(ctx) {
         val capacity = specs[level].second
         if (tubes.all { it.isEmpty() || (it.size == capacity && it.all { v -> v == it.first() }) }) {
             won = true
+            repeat(5) { burst(width * (.2f + random.nextFloat() * .6f), height * (.34f + random.nextFloat() * .3f), palette[random.nextInt(palette.size)], 34) }
             val stars = if (moves < specs[level].first * 3) 3 else if (moves < specs[level].first * 6) 2 else 1
             prefs.edit()
                 .putInt("open", max(prefs.getInt("open", 0), min(9, level + 1)))
@@ -124,8 +128,10 @@ private class SortView(ctx: Context) : View(ctx) {
         val rects = tubeRects()
         rects.forEachIndexed { i, rect -> drawTube(canvas, rect, i) }
         drawAmbientEffects(canvas)
+        drawAmbientEffects(canvas)
         drawToolbar(canvas)
         if (won) drawWinOverlay(canvas)
+        if (page == 2) postInvalidateOnAnimation()
         if (page == 2) postInvalidateOnAnimation()
     }
 
@@ -173,13 +179,15 @@ private class SortView(ctx: Context) : View(ctx) {
             c.drawOval(x - 3f, y - 12f, x + 3f, y + 12f, paint)
         }
 
-        // Floating dust catches the warm light.
-        for (i in 0 until 32) {
-            val x = (i * 97f + 31f) % width
-            val y = (i * 173f + 60f) % (height * .88f)
+        // Ambient motes drift slowly through the warm spotlight.
+        ambientPhase += .012f
+        for (i in 0 until 46) {
+            val x = (i * 97f + 31f + sin(ambientPhase + i) * 13f) % width
+            val baseY = (i * 173f + 60f) % (height * .88f)
+            val y = (baseY - (frame * (.12f + (i % 4) * .07f)) % (height * .88f) + height * .88f) % (height * .88f)
             val twinkle = if ((frame / 18 + i) % 4 == 0) 0x99ffe0a2.toInt() else 0x36ffe0a2
             paint.color = twinkle
-            c.drawCircle(x, y, if (i % 5 == 0) 2.1f else 1.15f, paint)
+            c.drawCircle(x, y, if (i % 5 == 0) 2.2f else 1.05f, paint)
         }
         paint.shader = LinearGradient(0f, 0f, 0f, height.toFloat(),
             intArrayOf(0x70000000, 0x00000000, 0x10000000, 0x85000000.toInt()),
@@ -324,7 +332,8 @@ private class SortView(ctx: Context) : View(ctx) {
         tubes[index].forEachIndexed { j, colorIndex ->
             val r = radius
             val bx = rect.centerX()
-            val by = rect.bottom - w * .22f - r - j * (r * 2f + w * .035f)
+            val lift = if (index == selected && j == tubes[index].lastIndex) (sin(frame * .11f) * 5f - 5f) else 0f
+            val by = rect.bottom - w * .22f - r - j * (r * 2f + w * .035f) + lift
             drawMarble(c, bx, by, r, palette[colorIndex], j)
         }
         // Front-side glass edge is deliberately drawn over the balls for depth.
@@ -370,7 +379,28 @@ private class SortView(ctx: Context) : View(ctx) {
         )
     }
 
-    private fun drawAmbientEffects(c: Canvas) {\n        val iterator = sparks.iterator()\n        while (iterator.hasNext()) {\n            val p = iterator.next()\n            p.x += p.vx; p.y += p.vy; p.vy -= .035f; p.life -= .018f\n            if (p.life <= 0f) { iterator.remove(); continue }\n            paint.color = (p.life.coerceIn(0f, 1f) * 210).toInt().shl(24) or (p.color and 0x00ffffff)\n            paint.setShadowLayer(8f, 0f, 0f, p.color)\n            c.drawCircle(p.x, p.y, p.size * p.life, paint)\n            paint.clearShadowLayer()\n        }\n    }\n\n    private fun burst(x: Float, y: Float, color: Int, count: Int = 22) {\n        repeat(count) { i ->\n            val angle = (Math.PI * 2.0 * i / count) + random.nextDouble(-.18, .18)\n            val speed = 1.2f + random.nextFloat() * 3.8f\n            sparks.add(Spark(x, y, cos(angle).toFloat() * speed, sin(angle).toFloat() * speed, .8f + random.nextFloat() * .2f, color, 2f + random.nextFloat() * 4f))\n        }\n    }\n\n    private fun drawToolbar(c: Canvas) {
+    private fun drawAmbientEffects(c: Canvas) {\n        val iterator = sparks.iterator()\n        while (iterator.hasNext()) {\n            val p = iterator.next()\n            p.x += p.vx; p.y += p.vy; p.vy -= .035f; p.life -= .018f\n            if (p.life <= 0f) { iterator.remove(); continue }\n            paint.color = (p.life.coerceIn(0f, 1f) * 210).toInt().shl(24) or (p.color and 0x00ffffff)\n            paint.setShadowLayer(8f, 0f, 0f, p.color)\n            c.drawCircle(p.x, p.y, p.size * p.life, paint)\n            paint.clearShadowLayer()\n        }\n    }\n\n    private fun burst(x: Float, y: Float, color: Int, count: Int = 22) {\n        repeat(count) { i ->\n            val angle = (Math.PI * 2.0 * i / count) + random.nextDouble(-.18, .18)\n            val speed = 1.2f + random.nextFloat() * 3.8f\n            sparks.add(Spark(x, y, cos(angle).toFloat() * speed, sin(angle).toFloat() * speed, .8f + random.nextFloat() * .2f, color, 2f + random.nextFloat() * 4f))\n        }\n    }\n\n    private fun drawAmbientEffects(c: Canvas) {
+        val iterator = sparks.iterator()
+        while (iterator.hasNext()) {
+            val p = iterator.next()
+            p.x += p.vx; p.y += p.vy; p.vy -= .035f; p.life -= .018f
+            if (p.life <= 0f) { iterator.remove(); continue }
+            paint.color = (p.life.coerceIn(0f, 1f) * 210).toInt().shl(24) or (p.color and 0x00ffffff)
+            paint.setShadowLayer(8f, 0f, 0f, p.color)
+            c.drawCircle(p.x, p.y, p.size * p.life, paint)
+            paint.clearShadowLayer()
+        }
+    }
+
+    private fun burst(x: Float, y: Float, color: Int, count: Int = 22) {
+        repeat(count) { i ->
+            val angle = (Math.PI * 2.0 * i / count) + random.nextDouble(-.18, .18)
+            val speed = 1.2f + random.nextFloat() * 3.8f
+            sparks.add(Spark(x, y, cos(angle).toFloat() * speed, sin(angle).toFloat() * speed, .8f + random.nextFloat() * .2f, color, 2f + random.nextFloat() * 4f))
+        }
+    }
+
+    private fun drawToolbar(c: Canvas) {
         val y = height - 112f
         val labels = listOf("↶  تراجع", "✦  تلميح", "⟳  إعادة", if (muted) "♪  الصوت" else "♫  كتم")
         for (i in 0..3) {
@@ -452,6 +482,7 @@ private class SortView(ctx: Context) : View(ctx) {
                         (tubes[i].isEmpty() || tubes[i].last() == tubes[from].last())) {
                         val ball = tubes[from].removeAt(tubes[from].lastIndex)
                         tubes[i].add(ball)
+                        if (tubes[i].size == cap && tubes[i].all { it == ball }) burst(rects[i].centerX(), rects[i].centerY(), palette[ball], 30)
                         history.add(Triple(from, i, ball))
                         moves++
                         if (!muted) tone.startTone(ToneGenerator.TONE_PROP_BEEP, 55)
