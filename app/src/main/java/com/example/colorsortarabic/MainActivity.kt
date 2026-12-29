@@ -32,10 +32,12 @@ private class GameAudio {
     private var music: AudioTrack? = null
     private var click: AudioTrack? = null
     private var win: AudioTrack? = null
+    private var land: AudioTrack? = null
     init {
         music = makeTrack(makeMusic(), true)
         click = makeTrack(makeClick(), false)
         win = makeTrack(makeWin(), false)
+        land = makeTrack(makeLand(), false)
         music?.play()
     }
     private fun makeTrack(data: ShortArray, loop: Boolean): AudioTrack {
@@ -80,6 +82,15 @@ private class GameAudio {
             (v*32767).toInt().toShort()
         }
     }
+    private fun makeLand(): ShortArray {
+        val n = (rate * .13).toInt()
+        return ShortArray(n) { i ->
+            val t = i.toDouble() / rate
+            val tone = sin(2.0 * Math.PI * (420.0 - 180.0 * t) * t) * .22
+            val soft = sin(2.0 * Math.PI * 1180.0 * t) * .055
+            ((tone + soft) * exp(-t * 27.0) * 32767.0).toInt().toShort()
+        }
+    }
     private fun makeWin(): ShortArray {
         val n=rate*2; val notes=doubleArrayOf(523.25,659.25,783.99,1046.5)
         return ShortArray(n) { i ->
@@ -91,8 +102,9 @@ private class GameAudio {
     }
     fun click() { if (!muted) { click?.pause(); click?.reloadStaticData(); click?.play() } }
     fun victory() { if (!muted) { win?.pause(); win?.reloadStaticData(); win?.play() } }
+    fun land() { if (!muted) { land?.pause(); land?.reloadStaticData(); land?.play() } }
     fun setMuted(value:Boolean) { muted=value; music?.setVolume(if(muted) 0f else .30f) }
-    fun release() { listOf(music,click,win).forEach { it?.release() }; music=null; click=null; win=null }
+    fun release() { listOf(music,click,win,land).forEach { it?.release() }; music=null; click=null; win=null; land=null }
 }
 
 private class SortView(ctx: Context) : View(ctx) {
@@ -122,7 +134,7 @@ private class SortView(ctx: Context) : View(ctx) {
     private data class Spark(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val color: Int, val size: Float)
     private val sparks = mutableListOf<Spark>()
     private var ambientPhase = 0f
-    private data class BallFlight(val color: Int, val destination: Int, val fromX: Float, val fromY: Float, val toX: Float, val toY: Float, var progress: Float = 0f)
+    private data class BallFlight(val color: Int, val destination: Int, val fromX: Float, val fromY: Float, val toX: Float, val toY: Float, val startedAt: Long = System.nanoTime())
     private var ballFlight: BallFlight? = null
     private val density = resources.displayMetrics.density
     private fun dp(v: Float) = v * density
@@ -200,14 +212,20 @@ private class SortView(ctx: Context) : View(ctx) {
         val rects = tubeRects()
         rects.forEachIndexed { i, rect -> drawTube(canvas, rect, i) }
         ballFlight?.let { flight ->
-            val t = (flight.progress / 1f).coerceIn(0f, 1f)
-            val eased = t * t * (3f - 2f * t)
+            val elapsedMs = (System.nanoTime() - flight.startedAt) / 1_000_000f
+            val t = (elapsedMs / 390f).coerceIn(0f, 1f)
+            val eased = 1f - (1f - t) * (1f - t) * (1f - t)
             val x = flight.fromX + (flight.toX - flight.fromX) * eased
-            val y = flight.fromY + (flight.toY - flight.fromY) * eased - sin(t * Math.PI).toFloat() * dp(62f)
+            val arc = sin(t * Math.PI).toFloat() * dp(58f)
+            val landingBounce = if (t > .82f) sin(((t - .82f) / .18f) * Math.PI * 2f).toFloat() * dp(5f) * (1f - t) / .18f else 0f
+            val y = flight.fromY + (flight.toY - flight.fromY) * eased - arc - landingBounce
             val radius = min(rects.first().width() * .34f, (rects.first().height() - rects.first().width() * .52f) / (specs[level].second * 2.12f))
             drawMarble(canvas, x, y, radius, palette[flight.color], frame)
-            flight.progress += .075f
-            if (flight.progress >= 1f) ballFlight = null
+            if (t >= 1f) {
+                ballFlight = null
+                audio.land()
+                burst(flight.toX, flight.toY + radius * .75f, palette[flight.color], 9)
+            }
         }
         drawAmbientEffects(canvas)
         drawToolbar(canvas)
