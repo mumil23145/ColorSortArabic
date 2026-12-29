@@ -10,7 +10,7 @@ Unity 6.0.32f1 with URP 17.0.3. Open the `UnityPrototype` folder as a separate U
 
 - Four glass-style tubes arranged for portrait play: three mixed tubes and one empty tube.
 - Twelve glossy marbles across three colors.
-- Select a source tube and then a destination tube. A move is valid only when the destination is empty or its top marble matches the moving marble, and the destination has free capacity.
+- Select a source tube and then a destination tube. A gold halo marks the selected tube. A move is valid only when the destination is empty or its top marble matches the moving marble, and the destination has free capacity.
 - Top-marble transfer uses a curved, eased animation with a short settling response.
 - An Undo button reverses the latest completed move with an animated return.
 - A Restart button restores every marble to its authored starting tube and position, clears move history, and cancels the current selection.
@@ -23,7 +23,7 @@ The scene uses a procedural dark-walnut stage, warm/cool lighting, glossy marble
 
 ## Validation
 
-The GitHub workflow checks project metadata and key source features, including color-match rules, undo, restart, and the move counter. It is a static scaffold check; it does not compile C# in Unity or prove runtime behavior. The project still needs to be opened in the pinned Unity Editor, compiled, visually inspected, and built and tested on a physical Android device. Do not infer 60 FPS from Editor playback.
+The GitHub workflow checks project metadata and key source features, including color-match rules, undo, restart, the move counter, and selected-tube highlighting. It is a static scaffold check; it does not compile C# in Unity or prove runtime behavior. The project still needs to be opened in the pinned Unity Editor, compiled, visually inspected, and built and tested on a physical Android device. Do not infer 60 FPS from Editor playback.
 
 ## Remaining work
 
