@@ -70,7 +70,7 @@ namespace ColorSortArabic.Prototype
             Ray ray = sceneCamera.ScreenPointToRay(Input.mousePosition);
             if (!Physics.Raycast(ray, out RaycastHit hit, 100f))
             {
-                selectedSource = -1;
+                SetSelectedSource(-1);
                 statusMessage = "Tap a tube to select its top marble";
                 return;
             }
@@ -78,7 +78,7 @@ namespace ColorSortArabic.Prototype
             int tappedIndex = FindTubeIndex(hit.collider.transform);
             if (tappedIndex < 0)
             {
-                selectedSource = -1;
+                SetSelectedSource(-1);
                 return;
             }
 
@@ -96,7 +96,7 @@ namespace ColorSortArabic.Prototype
 
             if (selectedSource == tappedIndex)
             {
-                selectedSource = -1;
+                SetSelectedSource(-1);
                 statusMessage = "Selection cancelled";
                 return;
             }
@@ -107,22 +107,22 @@ namespace ColorSortArabic.Prototype
             Transform targetTop = FindTopMarble(target);
             if (moving == null)
             {
-                selectedSource = -1;
+                SetSelectedSource(-1);
                 statusMessage = "Source tube is empty";
             }
             else if (CountMarbles(target) >= tubeCapacity)
             {
                 statusMessage = "Target tube is full";
-                selectedSource = -1;
+                SetSelectedSource(-1);
             }
             else if (targetTop != null && !SameMarbleColor(moving, targetTop))
             {
                 statusMessage = "Choose an empty tube or the same color";
-                selectedSource = -1;
+                SetSelectedSource(-1);
             }
             else
             {
-                selectedSource = -1;
+                SetSelectedSource(-1);
                 StartCoroutine(TransferTopMarble(source, target, moving));
             }
         }
@@ -268,7 +268,7 @@ namespace ColorSortArabic.Prototype
                 state.marble.localPosition = state.localPosition;
             }
             moveHistory.Clear();
-            selectedSource = -1;
+            SetSelectedSource(-1);
             statusMessage = "Board restarted - sort all colors";
         }
 
