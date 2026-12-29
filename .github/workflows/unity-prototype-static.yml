@@ -75,6 +75,14 @@ jobs:
           assert "selectionHighlights[i].SetActive(i == index)" in animation
           assert "GameObject[] selectionHighlights" in animation
           assert 'GUI.Button' in animation
+          assert 'EnsureUiStyles();' in animation
+          assert 'Screen.safeArea' in animation
+          assert 'CreateUiTexture' in animation
+          assert 'OnDestroy()' in animation
+          assert 'statusPanelStyle' in animation and 'actionButtonStyle' in animation
+          on_gui = animation.split('private void OnGUI()', 1)[1].split('private void EnsureUiStyles()', 1)[0]
+          assert 'new GUIStyle' not in on_gui, "GUI styles must be cached outside OnGUI"
+          assert 'new Texture2D' not in on_gui, "UI textures must not be allocated in OnGUI"
           assert "FindTopMarble" in animation and "CountMarbles" in animation
           assert "stackSpacing" in animation and "tubeCapacity" in animation
           assert "SameMarbleColor" in animation and "IsBoardSolved" in animation
