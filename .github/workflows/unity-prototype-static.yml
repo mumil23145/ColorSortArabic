@@ -110,6 +110,7 @@ jobs:
           assert "private void AdvanceLevel()" in animation
           assert "ApplyLevel(currentLevel)" in animation
           assert '"NEXT"' in animation
+          assert '"LEVEL " + (currentLevel + 1) + " / " + levelLayouts.Length' in animation
           assert "currentLevel + 1 < levelLayouts.Length" in animation
           assert "renderer.material.color = marblePalette[colorIndex]" in animation
           # Verify every authored level using the same top-marble rules.
