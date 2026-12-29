@@ -15,7 +15,7 @@ Open the `UnityPrototype` folder as a separate Unity project. If the exact edito
 ## Current prototype contents
 
 - Runtime-generated camera and warm/cool directional lighting.
-- Procedural stage, two open double-wall glass tube meshes with rolled torus rims, and four glossy marbles.
+- Procedural stage, two open double-wall glass tube meshes with rolled torus rims and authored reflection streaks, plus four high-smoothness colored marbles.
 - The top marble in the source tube is moved into the empty target tube along a curved path, then given a short damped settling response.
 - The transfer uses one existing marble object; it does not create a duplicate visual marble.
 
