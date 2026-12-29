@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -19,6 +20,7 @@ namespace ColorSortArabic.Runtime
         private SortBoardState board;
         private Camera sceneCamera;
         private int selected = -1;
+        private bool animating;
         private string message = "المس أنبوباً لاختيار الكرة العلوية";
         private GUIStyle panelStyle, labelStyle, buttonStyle;
         private Texture2D panelTexture, buttonTexture;
@@ -78,7 +80,7 @@ namespace ColorSortArabic.Runtime
 
         private void Update()
         {
-            if (board == null || board.IsSolved || !Pressed()) return;
+            if (board == null || board.IsSolved || animating || !Pressed()) return;
             Vector2 point = Input.touchCount > 0 ? Input.GetTouch(0).position : (Vector2)Input.mousePosition;
             if (OverHud(point)) return;
             if (!Physics.Raycast(sceneCamera.ScreenPointToRay(point), out RaycastHit hit)) return;
@@ -91,10 +93,15 @@ namespace ColorSortArabic.Runtime
                 selected=tapped; message="اختر أنبوباً فارغاً أو من اللون نفسه"; return;
             }
             if (selected == tapped) { selected=-1; message="تم إلغاء الاختيار"; return; }
-            if (board.TryMoveTop(selected,tapped))
+            int source = selected;
+            if (board.TryMoveTop(source,tapped))
             {
-                selected=-1; message=board.IsSolved ? "أحسنت! اكتمل المستوى" : "نقلة موفقة";
-                RefreshMarbles();
+                Transform moving = marbles[source][marbles[source].Count-1];
+                marbles[source].RemoveAt(marbles[source].Count-1);
+                marbles[tapped].Add(moving);
+                selected=-1;
+                message=board.IsSolved ? "أحسنت! اكتمل المستوى" : "نقلة موفقة";
+                StartCoroutine(AnimateTransfer(moving,tapped,board.CountInTube(tapped)-1));
             }
             else { selected=-1; message="هذه النقلة غير متاحة"; }
         }
@@ -107,6 +114,31 @@ namespace ColorSortArabic.Runtime
             float scale=Mathf.Clamp(Screen.width/420f,.8f,1.4f);
             float safeTop=Screen.height-Screen.safeArea.yMax;
             return p.y>=Screen.height-safeTop-122f*scale || p.y<=Screen.safeArea.yMin+76f*scale;
+        }
+
+        private IEnumerator AnimateTransfer(Transform marble,int targetTube,int targetSlot)
+        {
+            animating=true;
+            Vector3 start=marble.position;
+            Vector3 destination=tubes[targetTube].TransformPoint(new Vector3(0,-1.24f+targetSlot*.63f,-.12f));
+            Vector3 control=(start+destination)*.5f+Vector3.up*1.25f;
+            Vector3 scale=marble.localScale;
+            const float duration=.48f;
+            float elapsed=0;
+            while(elapsed<duration)
+            {
+                elapsed+=Time.deltaTime;
+                float t=Mathf.Clamp01(elapsed/duration);
+                float eased=t*t*(3f-2f*t), inverse=1f-eased;
+                marble.position=inverse*inverse*start+2f*inverse*eased*control+eased*eased*destination;
+                float stretch=Mathf.Sin(t*Mathf.PI);
+                marble.localScale=new Vector3(scale.x*(1f-.035f*stretch),scale.y*(1f+.05f*stretch),scale.z*(1f-.035f*stretch));
+                yield return null;
+            }
+            marble.SetParent(tubes[targetTube],true);
+            marble.localPosition=new Vector3(0,-1.24f+targetSlot*.63f,-.12f);
+            marble.localScale=scale;
+            animating=false;
         }
 
         private void RefreshMarbles()
@@ -157,12 +189,16 @@ namespace ColorSortArabic.Runtime
             GUI.Label(new Rect(margin+8,top+59*scale,width-16,38*scale),
                 "المستوى "+(board.LevelIndex+1)+"    الحركات "+board.MoveCount,labelStyle);
             float bw=(width-gap*2)/3, y=Screen.safeArea.yMin+14*scale;
+            GUI.enabled=board.CanUndo&&!animating;
             if(GUI.Button(new Rect(margin,y,bw,height),"تراجع",buttonStyle)&&board.Undo())
             { selected=-1; message="تم التراجع عن النقلة"; RefreshMarbles(); }
+            GUI.enabled=!animating;
             if(GUI.Button(new Rect(margin+bw+gap,y,bw,height),"إعادة",buttonStyle))
             { board.Restart(); selected=-1; message="بدأ المستوى من جديد"; RefreshMarbles(); }
+            GUI.enabled=!animating&&board.IsSolved&&board.HasNextLevel;
             if(GUI.Button(new Rect(margin+2*(bw+gap),y,bw,height),"التالي",buttonStyle)&&board.NextLevel())
             { selected=-1; message="المستوى التالي"; RefreshMarbles(); }
+            GUI.enabled=true;
         }
 
         private void Styles()
