@@ -49,6 +49,7 @@ jobs:
           assert "CreateTubeMesh" in bootstrap and "CreateTorusMesh" in bootstrap
           assert "RuntimeInitializeOnLoadMethod" in bootstrap
           assert "IEnumerator Transfer" in animation
-          assert "Vector3.Lerp" in animation
+          assert "Input.GetMouseButtonDown" in animation
+          assert "SetParent(targetTube, true)" in animation
           print("Unity prototype scaffold checks passed.")
           PY
