@@ -51,7 +51,7 @@ private class SortView(ctx: Context) : View(ctx) {
     private data class Spark(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val color: Int, val size: Float)
     private val sparks = mutableListOf<Spark>()
     private var ambientPhase = 0f
-    private data class BallFlight(val color: Int, val fromX: Float, val fromY: Float, val toX: Float, val toY: Float, var progress: Float = 0f)
+    private data class BallFlight(val color: Int, val destination: Int, val fromX: Float, val fromY: Float, val toX: Float, val toY: Float, var progress: Float = 0f)
     private var ballFlight: BallFlight? = null
     private val density = resources.displayMetrics.density
     private fun dp(v: Float) = v * density
@@ -333,6 +333,7 @@ private class SortView(ctx: Context) : View(ctx) {
         val capacity = specs[level].second
         val radius = min(w * .34f, (h - w * .52f) / (capacity * 2.12f))
         tubes[index].forEachIndexed { j, colorIndex ->
+            if (ballFlight?.destination == index && j == tubes[index].lastIndex) return@forEachIndexed
             val r = radius
             val bx = rect.centerX()
             val lift = if (index == selected && j == tubes[index].lastIndex) (sin(frame * .11f) * 5f - 5f) else 0f
@@ -502,7 +503,7 @@ private class SortView(ctx: Context) : View(ctx) {
                         val sourceY = sourceRect.bottom - sourceRect.width() * .22f - radiusNow - (tubes[from].lastIndex) * (radiusNow * 2f + sourceRect.width() * .035f)
                         val targetY = targetRect.bottom - targetRect.width() * .22f - radiusNow - tubes[i].size * (radiusNow * 2f + targetRect.width() * .035f)
                         val ball = tubes[from].removeAt(tubes[from].lastIndex)
-                        ballFlight = BallFlight(ball, sourceRect.centerX(), sourceY, targetRect.centerX(), targetY)
+                        ballFlight = BallFlight(ball, i, sourceRect.centerX(), sourceY, targetRect.centerX(), targetY)
                         tubes[i].add(ball)
                         if (tubes[i].size == cap && tubes[i].all { it == ball }) burst(rects[i].centerX(), rects[i].centerY(), palette[ball], 30)
                         history.add(Triple(from, i, ball))
