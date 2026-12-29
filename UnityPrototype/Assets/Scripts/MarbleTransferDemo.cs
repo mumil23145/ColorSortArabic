@@ -262,6 +262,7 @@ namespace ColorSortArabic.Prototype
             running = true;
             Transform marble = record.marble;
             Vector3 start = marble.position;
+            Vector3 originalScale = marble.localScale;
             Vector3 destination = record.source.TransformPoint(record.sourceLocalPosition);
             Vector3 control = (start + destination) * 0.5f + Vector3.up * arcHeight;
             float elapsed = 0f;
@@ -271,10 +272,18 @@ namespace ColorSortArabic.Prototype
                 float t = Mathf.Clamp01(elapsed / duration);
                 float inverse = 1f - t;
                 marble.position = inverse * inverse * start + 2f * inverse * t * control + t * t * destination;
+
+                // Undo mirrors the forward-flight stretch so both directions feel consistent.
+                float flightStretch = Mathf.Sin(t * Mathf.PI);
+                marble.localScale = new Vector3(
+                    originalScale.x * (1f - 0.035f * flightStretch),
+                    originalScale.y * (1f + 0.045f * flightStretch),
+                    originalScale.z * (1f - 0.035f * flightStretch));
                 yield return null;
             }
             marble.SetParent(record.source, true);
             marble.localPosition = record.sourceLocalPosition;
+            marble.localScale = originalScale;
             running = false;
             boardSolved = IsBoardSolved();
             statusMessage = boardSolved ? "All colors are sorted" : "Last move undone";
