@@ -1,0 +1,32 @@
+package com.example.colorsortarabic
+import android.app.Activity
+import android.os.Bundle
+import android.graphics.*
+import android.view.*
+import android.content.Context
+import android.content.pm.ActivityInfo
+import android.media.ToneGenerator
+import kotlin.math.*
+import kotlin.random.Random
+class MainActivity:Activity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);requestedOrientation=ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;window.decorView.systemUiVisibility=5894 or 1024 or 512;setContentView(SortView(this))}}
+class SortView(ctx:Context):View(ctx){
+ private val specs=listOf(3 to 4,4 to 4,5 to 4,6 to 4,7 to 4,8 to 4,8 to 5,9 to 5,10 to 5,12 to 5)
+ private val palette=intArrayOf(0xffed5260.toInt(),0xff42a5f5.toInt(),0xffffc247.toInt(),0xff4bc78b.toInt(),0xffb47bea.toInt(),0xff27c4c9.toInt(),0xffff8848.toInt(),0xffec78b8.toInt(),0xff9ba9b8.toInt(),0xffb4d44a.toInt(),0xff92705e.toInt(),0xff7885dc.toInt())
+ private val pref=ctx.getSharedPreferences("progress",0);private val tone=ToneGenerator(3,60);private val p=Paint(3)
+ private var page=0;private var level=0;private var tubes= mutableListOf<MutableList<Int>>();private var selected=-1;private var moves=0;private var won=false;private var muted=false;private val history= mutableListOf<Triple<Int,Int,Int>>();private var hint=""
+ init{start(0)}
+ private fun start(n:Int){level=n;val (k,cap)=specs[n];val deck=mutableListOf<Int>();repeat(k){a->repeat(cap){deck.add(a)}};deck.shuffle(Random(812+n));tubes=MutableList(k){a->deck.subList(a*cap,(a+1)*cap).toMutableList()};tubes.add(mutableListOf());tubes.add(mutableListOf());repeat(k*20+40){val a=tubes.indices.filter{tubes[it].isNotEmpty()}.random();val v=tubes[a].removeAt(tubes[a].lastIndex);val dest=tubes.indices.filter{it!=a&&tubes[it].size<cap&&(tubes[it].isEmpty()||tubes[it].last()==v)};if(dest.isEmpty())tubes[a].add(v) else tubes[dest.random()].add(v)};history.clear();moves=0;selected=-1;won=false;hint="";page=2;invalidate()}
+ private fun winCheck(){val ok=tubes.all{it.isEmpty()||(it.size==specs[level].second&&it.all{v->v==it.first()})};if(ok){won=true;val star=if(moves<specs[level].first*3)3 else if(moves<specs[level].first*6)2 else 1;pref.edit().putInt("open",max(pref.getInt("open",0),min(9,level+1))).putInt("star$level",max(pref.getInt("star$level",0),star)).apply();if(!muted)tone.startTone(ToneGenerator.TONE_CELEBRATION,500)}}
+ override fun onDraw(c:Canvas){super.onDraw(c);p.shader=LinearGradient(0f,0f,0f,height.toFloat(),0xff171c31.toInt(),0xff30233f.toInt(),Shader.TileMode.CLAMP);c.drawRect(0f,0f,width.toFloat(),height.toFloat(),p);p.shader=null
+ fun label(s:String,x:Float,y:Float,size:Float,col:Int=Color.WHITE){p.color=col;p.textSize=size;p.textAlign=Paint.Align.CENTER;p.typeface=Typeface.DEFAULT_BOLD;c.drawText(s,x,y,p)}
+ fun button(s:String,l:Float,t:Float,r:Float,b:Float){p.color=0xcc214b60.toInt();c.drawRoundRect(l,t,r,b,15f,15f,p);label(s,(l+r)/2,(t+b)/2+6,15f)}
+ if(page==0){label("فرز الكرات الملونة",width/2f,height*.36f,34f);label("لعبة ذكاء عربية",width/2f,height*.43f,18f);button("ابدأ اللعب",width*.2f,height*.54f,width*.8f,height*.64f);return}
+ if(page==1){label("خريطة المراحل",width/2f,70f,28f);for(i in 0..9){val x=20f+(i%2)*(width/2f);val y=105f+(i/2)*((height-140)/5f);val open=i<=pref.getInt("open",0);button(if(open)"المرحلة "+(i+1)+"  ★".repeat(pref.getInt("star$i",0)) else "🔒 المرحلة "+(i+1),x,y,x+width/2-30,y+65)};return}
+ label("المرحلة "+(level+1)+" / 10",width/2f,48f,22f);label("الحركات: $moves",width/2f,78f,15f)
+ val n=tubes.size;val cols=if(n<=5)n else ceil(n/2.0).toInt();val rows=ceil(n.toDouble()/cols).toInt();val gap=7f;val cw=(width-24f-(cols-1)*gap)/cols;val tw=min(55f,cw*.75f);val th=min(185f,height*.43f/rows);val sy=max(110f,(height-rows*th-(rows-1)*35f)*.48f)
+ tubes.forEachIndexed{i,b->val x=12f+(i%cols)*(cw+gap)+cw/2;val y=sy+(i/cols)*(th+35f);p.style=Paint.Style.STROKE;p.strokeWidth=if(i==selected)4f else 2.5f;p.color=if(i==selected)0xffffd45b.toInt() else 0xccbceBff.toInt();c.drawRoundRect(x-tw/2,y,x+tw/2,y+th,tw*.2f,tw*.2f,p);p.style=Paint.Style.FILL;b.forEachIndexed{j,col->val r=tw*.32f;val by=y+th-12-r-j*(r*2+2);p.shader=RadialGradient(x-r*.3f,by-r*.4f,r*1.5f,intArrayOf(Color.WHITE,palette[col],0xff263448.toInt()),null,Shader.TileMode.CLAMP);c.drawCircle(x,by,r,p);p.shader=null}}
+ val by=height-100f;button("تراجع",width*.03f,by,width*.25f,by+48);button("تلميح",width*.27f,by,width*.49f,by+48);button("إعادة",width*.51f,by,width*.73f,by+48);button(if(muted)"الصوت" else "كتم",width*.75f,by,width*.97f,by+48);label(if(won)"أحسنت! اضغط للمتابعة" else hint.ifEmpty{"اختر أنبوباً ثم أنبوباً آخر"},width/2f,height-30f,14f,0xffdbe9f5.toInt())
+ }
+ override fun onTouchEvent(e:MotionEvent):Boolean{if(e.action!=MotionEvent.ACTION_UP)return true;val x=e.x;val y=e.y;if(page==0){page=1;invalidate();return true};if(page==1){for(i in 0..9){val l=20f+(i%2)*(width/2f);val t=105f+(i/2)*((height-140)/5f);if(x in l..(l+width/2-30)&&y in t..(t+65)&&i<=pref.getInt("open",0)){start(i);return true}};return true};if(won){if(level<9)start(level+1) else page=1;invalidate();return true};val by=height-100f;if(y>=by){when{x<width*.25f->{if(history.isNotEmpty()){val m=history.removeAt(history.lastIndex);tubes[m.second].removeAt(tubes[m.second].lastIndex);tubes[m.first].add(m.third);moves=max(0,moves-1)}};x<width*.5f->{hint="انقل الكرة العليا إلى أنبوب فارغ أو لون مطابق"};x<width*.75f->start(level);else->muted=!muted};invalidate();return true}
+ val n=tubes.size;val cols=if(n<=5)n else ceil(n/2.0).toInt();val cw=(width-24f-(cols-1)*7f)/cols;val th=min(185f,height*.43f/ceil(n.toDouble()/cols).toInt());val sy=max(110f,(height-ceil(n.toDouble()/cols).toInt()*th)*.48f);for(i in tubes.indices){val l=12f+(i%cols)*(cw+7f);val t=sy+(i/cols)*(th+35f);if(x in l..(l+cw)&&y in t..(t+th)){if(selected<0){if(tubes[i].isNotEmpty())selected=i}else{val a=selected;val b=i;val cap=specs[level].second;if(a!=b&&tubes[a].isNotEmpty()&&tubes[b].size<cap&&(tubes[b].isEmpty()||tubes[b].last()==tubes[a].last())){val v=tubes[a].removeAt(tubes[a].lastIndex);tubes[b].add(v);history.add(Triple(a,b,v));moves++;winCheck()};selected=-1};invalidate();return true}};selected=-1;invalidate();return true}
+}
