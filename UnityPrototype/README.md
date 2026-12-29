@@ -15,7 +15,7 @@ Open the `UnityPrototype` folder as a separate Unity project. If the exact edito
 ## Current prototype contents
 
 - Runtime-generated camera and warm/cool directional lighting.
-- Procedural stage, glass-like tube shell, rim, and four glossy marbles.
+- Procedural stage, open double-wall glass tube mesh with a rolled torus rim, and four glossy marbles.
 - One marble is moved along a curved path, then given a short damped settling response.
 - The transfer uses one existing marble object; it does not create a duplicate visual marble.
 
@@ -25,7 +25,7 @@ This is a first rendering/animation scaffold, not a finished game or validated A
 
 The first Unity Editor check should be followed by Android device profiling. Do not infer 60 FPS from Editor playback.
 
-## Next implementation steps
+## Automated checks\n\nThe repository workflow `.github/workflows/unity-prototype-static.yml` validates the project manifest, pinned editor version, required source files, and key prototype features. This is a scaffold check only; it does not compile C# or replace a Unity Editor/Android build.\n\n## Next implementation steps
 
 1. Create a dedicated URP asset and configure the Forward renderer.
 2. Replace the cylinder with a purpose-built open glass mesh (Blender or generated mesh).
