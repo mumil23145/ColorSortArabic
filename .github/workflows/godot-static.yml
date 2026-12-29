@@ -1,0 +1,46 @@
+name: Godot Prototype Static Validation
+
+on:
+  push:
+    branches: [godot-port]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'GodotPrototype/**'
+      - '.github/workflows/godot-static.yml'
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Godot project structure and preserved level data
+        working-directory: GodotPrototype
+        run: |
+          test -f project.godot
+          test -f Scenes/Main.tscn
+          test -f Scripts/Game.gd
+          grep -q 'run/main_scene="res://Scenes/Main.tscn"' project.godot
+          grep -q 'func _undo' Scripts/Game.gd
+          grep -q 'func _restart' Scripts/Game.gd
+          grep -q 'func _next' Scripts/Game.gd
+          grep -q 'const CAPACITY := 4' Scripts/Game.gd
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path("Scripts/Game.gd").read_text()
+          levels = re.search(r"const LEVELS := \[(.*?)\n\]", source, re.S).group(1)
+          arrays = re.findall(r"\[([0-9, \-]+)\]", levels)
+          assert len(arrays) == 2, arrays
+          parsed = [[int(x.strip()) for x in a.split(",")] for a in arrays]
+          assert parsed == [
+              [0,1,2,0,1,2,0,1,2,0,1,2,-1,-1,-1,-1],
+              [2,0,1,0,1,0,1,2,1,2,0,2,-1,-1,-1,-1],
+          ], parsed
+          for layout in parsed:
+              assert len(layout) == 16
+              assert layout.count(-1) == 4
+              assert [layout.count(c) for c in range(3)] == [4,4,4]
+          print("Godot project structure and both preserved level layouts validated.")
+          PY
