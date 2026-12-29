@@ -17,11 +17,13 @@ Unity 6.0.32f1 with URP 17.0.3. Open the `UnityPrototype` folder as a separate U
 - An Undo button reverses the latest completed move with an animated return.
 - A Restart button restores every marble to its authored starting tube and position, clears move history, and cancels the current selection.
 - A move counter displays the number of completed moves that remain in the undo history.
+- The HUD uses a translucent charcoal panel, warm gold action buttons, responsive sizing, and `Screen.safeArea` positioning for mobile layouts.
+- IMGUI styles and solid-color UI textures are created once and reused; the temporary textures are released when the controller is destroyed to avoid per-frame UI allocations.
 - A basic solved-board check reports completion when every non-empty tube is full and contains one color.
 
 ## Visual direction and limitations
 
-The scene uses a procedural dark-walnut stage, warm/cool lighting, glossy marbles, double-wall tube meshes, rolled rims, and authored reflection streaks. The glass is an inexpensive transparency approximation, not physically refractive glass. The current UI is a prototype overlay, not a finished production interface.
+The scene uses a procedural dark-walnut stage, warm/cool lighting, glossy marbles, double-wall tube meshes, rolled rims, and authored reflection streaks. The glass is an inexpensive transparency approximation, not physically refractive glass. The current UI is a polished prototype overlay, not a finished production interface; final spacing, contrast, and touch usability still need visual inspection on device.
 
 ## Validation
 
