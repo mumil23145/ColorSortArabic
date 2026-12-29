@@ -108,10 +108,10 @@ class SortView(ctx:Context):View(ctx){
    // Sphere shadow, rich radial color, specular highlight and tiny sparkle.
    p.color=0x66000000;c.drawCircle(x+1.5f,by+2.5f,r,p)
    p.shader=RadialGradient(x-r*.42f,by-r*.52f,r*1.72f,intArrayOf(0xfffff9e9.toInt(),palette[col],Color.rgb((Color.red(palette[col])*.42f).toInt(),(Color.green(palette[col])*.42f).toInt(),(Color.blue(palette[col])*.48f).toInt())),floatArrayOf(0f,.43f,1f),Shader.TileMode.CLAMP);c.drawCircle(x,by,r,p);p.shader=null
-   p.style=Paint.Style.STROKE;p.strokeWidth=max(1f,r*.055f);p.color=0x557ffffff;c.drawCircle(x,by,r*.96f,p);p.style=Paint.Style.FILL
+   p.style=Paint.Style.STROKE;p.strokeWidth=max(1f,r*.055f);p.color=0x557fffff.toInt();c.drawCircle(x,by,r*.96f,p);p.style=Paint.Style.FILL
    p.shader=LinearGradient(x-r*.65f,by-r*.72f,x-r*.1f,by-r*.32f,0xddffffff.toInt(),0x00ffffff,Shader.TileMode.CLAMP);c.drawOval(x-r*.63f,by-r*.72f,x-r*.12f,by-r*.36f,p);p.shader=null
    p.color=0x99ffffff.toInt();c.drawCircle(x+r*.43f,by+r*.35f,max(1.7f,r*.1f),p)
-   p.color=0x55ffffff;c.drawCircle(x-r*.34f,by+r*.22f,max(1f,r*.055f),p)
+   p.color=0x55ffffff.toInt();c.drawCircle(x-r*.34f,by+r*.22f,max(1f,r*.055f),p)
   }
  }
  val by=height-104f;button("تراجع",width*.03f,by,width*.25f,by+48);button("تلميح",width*.27f,by,width*.49f,by+48);button("إعادة",width*.51f,by,width*.73f,by+48);button(if(muted)"الصوت" else "كتم",width*.75f,by,width*.97f,by+48);label(if(won)"أحسنت! اضغط للمتابعة" else hint.ifEmpty{"اختر أنبوباً ثم أنبوباً آخر"},width/2f,height-30f,14f,0xffdbe9f5.toInt())
