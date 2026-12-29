@@ -57,6 +57,13 @@ jobs:
           assert "Stack<MoveRecord>" in animation
           assert "UndoLastMove" in animation
           assert "sourceLocalPosition" in animation
+          assert "InitialMarbleState" in animation
+          assert "initialState.Clear()" in animation
+          assert "private void RestartBoard()" in animation
+          assert "moveHistory.Clear()" in animation
+          assert '"MOVES: " + moveHistory.Count' in animation
+          assert '"RESTART"' in animation
+          assert "moveHistory.Peek()" in animation
           assert 'GUI.Button' in animation
           assert "FindTopMarble" in animation and "CountMarbles" in animation
           assert "stackSpacing" in animation and "tubeCapacity" in animation
