@@ -126,9 +126,10 @@ private class SortView(ctx: Context) : View(ctx) {
         drawHeader(canvas)
         val rects = tubeRects()
         rects.forEachIndexed { i, rect -> drawTube(canvas, rect, i) }
+        drawAmbientEffects(canvas)
         drawToolbar(canvas)
         if (won) drawWinOverlay(canvas)
-        if (page == 2) postInvalidateOnAnimation()
+        if (page == 2 && (sparks.isNotEmpty() || selected >= 0)) postInvalidateOnAnimation()
     }
 
     private fun drawWood(c: Canvas) {
@@ -215,8 +216,8 @@ private class SortView(ctx: Context) : View(ctx) {
         val radius = rect.height() * .25f
         paint.color = 0xff100608.toInt()
         c.drawRoundRect(RectF(rect.left + 2f, rect.top + 5f, rect.right + 2f, rect.bottom + 7f), radius, radius, paint)
-        paint.shader = LinearGradient(rect.left, rect.top, rect.left, rect.bottom,
-            intArrayOf(0xffffe6ad.toInt(), 0xffc9874f.toInt(), 0xff81412e.toInt(), 0xff482027.toInt()),
+        paint.shader = LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
+            intArrayOf(0xffffefc5.toInt(), 0xffd99b61.toInt(), 0xff81412e.toInt(), 0xff482027.toInt()),
             floatArrayOf(0f, .22f, .65f, 1f), Shader.TileMode.CLAMP)
         c.drawRoundRect(rect, radius, radius, paint)
         paint.shader = null
@@ -251,14 +252,14 @@ private class SortView(ctx: Context) : View(ctx) {
         c.drawPath(path, paint)
         paint.strokeWidth = 1f; paint.color = 0x99fff0c8.toInt()
         c.drawPath(path, paint); paint.style = Paint.Style.FILL
-        text(c, "✦  المرحلة " + (level + 1) + " / 10  ✦", width * .5f, dp(42f), dp(20f), 0xfffff0cb.toInt())
+        text(c, "✦  المرحلة " + (level + 1) + " من 10  ✦", width * .5f, dp(42f), dp(20f), 0xfffff0cb.toInt())
         val counter = RectF(width * .25f, dp(63f), width * .75f, dp(101f))
         paint.shader = LinearGradient(0f, counter.top, 0f, counter.bottom,
             intArrayOf(0xffa75e3d.toInt(), 0xff4c2022.toInt()), null, Shader.TileMode.CLAMP)
         c.drawRoundRect(counter, 14f, 14f, paint); paint.shader = null
         paint.style = Paint.Style.STROKE; paint.strokeWidth = 1.5f; paint.color = 0xffffc783.toInt()
         c.drawRoundRect(counter, 14f, 14f, paint); paint.style = Paint.Style.FILL
-        text(c, "↠  الحركات: " + moves, width * .5f, dp(87f), dp(15f), 0xffffefd2.toInt())
+        text(c, "الحركات  " + moves + "  ✦", width * .5f, dp(87f), dp(15f), 0xffffefd2.toInt())
     }
 
     private fun drawTube(c: Canvas, rect: RectF, index: Int) {
@@ -306,6 +307,13 @@ private class SortView(ctx: Context) : View(ctx) {
         paint.strokeWidth = 2f; paint.color = 0xffffe8bd.toInt(); c.drawPath(body, paint)
         paint.style = Paint.Style.FILL
 
+        // Soft contact shadow and a warm reflected pool beneath each vessel.
+        paint.shader = RadialGradient(rect.centerX(), rect.bottom - w * .03f, w * .8f,
+            intArrayOf(0x55ffbd78, 0x1cff9b62, 0x00000000), null, Shader.TileMode.CLAMP)
+        c.drawOval(rect.left - w * .22f, rect.bottom - w * .12f,
+            rect.right + w * .22f, rect.bottom + w * .20f, paint)
+        paint.shader = null
+
         // Open mouth: dark glass interior, elliptical rolled rim and twin glints.
         paint.color = 0xff241317.toInt()
         c.drawOval(rect.left + w * .035f, rect.top + w * .025f, rect.right - w * .035f, rect.top + w * .22f, paint)
@@ -340,6 +348,12 @@ private class SortView(ctx: Context) : View(ctx) {
             val by = rect.bottom - w * .22f - r - j * (r * 2f + w * .035f) + lift
             drawMarble(c, bx, by, r, palette[colorIndex], j)
         }
+        // Thin secondary reflections create a layered, polished-glass finish.
+        paint.shader = LinearGradient(rect.left + w * .25f, 0f, rect.left + w * .42f, 0f,
+            intArrayOf(0x00ffffff, 0x18ffffff, 0x00ffffff), null, Shader.TileMode.CLAMP)
+        c.drawRoundRect(rect.left + w * .29f, rect.top + w * .27f,
+            rect.left + w * .34f, rect.bottom - w * .19f, w * .025f, w * .025f, paint)
+        paint.shader = null
         // Front-side glass edge is deliberately drawn over the balls for depth.
         paint.shader = LinearGradient(rect.left, 0f, rect.left + w * .12f, 0f,
             0x00ffffff, 0x55ffffff, Shader.TileMode.CLAMP)
