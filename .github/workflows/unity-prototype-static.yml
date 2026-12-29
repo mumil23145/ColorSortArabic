@@ -77,6 +77,7 @@ jobs:
           assert 'GUI.Button' in animation
           assert 'EnsureUiStyles();' in animation
           assert 'Screen.safeArea' in animation
+          assert 'Screen.height - safeArea.yMin - 16f * scale - buttonHeight' in animation
           assert 'CreateUiTexture' in animation
           assert 'OnDestroy()' in animation
           assert 'statusPanelStyle' in animation and 'actionButtonStyle' in animation
