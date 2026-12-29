@@ -95,23 +95,100 @@ namespace ColorSortArabic.Prototype
 
         private void BuildTube(Transform parent)
         {
-            // Low-cost transparent shell: open top, side wall, base and rim.
-            // Refraction is intentionally omitted in this first mobile pass.
-            var shell = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            shell.name = "Transparent Glass Shell";
+            // A real open-top shell with inner/outer walls and a closed base.
+            // The first pass intentionally uses inexpensive transparency, not refraction.
+            var shell = new GameObject("Open Glass Tube");
             shell.transform.SetParent(parent, false);
-            shell.transform.localPosition = Vector3.zero;
-            shell.transform.localScale = new Vector3(tubeRadius * 2f, tubeHeight * 0.5f, tubeRadius * 2f);
-            var renderer = shell.GetComponent<Renderer>();
-            renderer.material = MakeGlassMaterial();
+            var filter = shell.AddComponent<MeshFilter>();
+            var renderer = shell.AddComponent<MeshRenderer>();
+            filter.sharedMesh = CreateTubeMesh(tubeRadius, tubeRadius - 0.055f, tubeHeight, 56);
+            renderer.sharedMaterial = MakeGlassMaterial();
 
-            var rim = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            rim.name = "Glass Rim";
+            var rim = new GameObject("Rolled Glass Rim");
             rim.transform.SetParent(parent, false);
             rim.transform.localPosition = new Vector3(0f, tubeHeight * 0.5f, 0f);
-            rim.transform.localScale = new Vector3(tubeRadius * 2.08f, 0.055f, tubeRadius * 2.08f);
-            rim.GetComponent<Renderer>().material = MakeLitMaterial(
-                new Color(0.62f, 0.78f, 0.9f), 0.82f, 0.9f);
+            var rimFilter = rim.AddComponent<MeshFilter>();
+            var rimRenderer = rim.AddComponent<MeshRenderer>();
+            rimFilter.sharedMesh = CreateTorusMesh(tubeRadius - 0.025f, 0.055f, 56, 10);
+            rimRenderer.sharedMaterial = MakeLitMaterial(
+                new Color(0.55f, 0.72f, 0.86f), 0.68f, 0.94f);
+        }
+
+        private static Mesh CreateTubeMesh(float outer, float inner, float height, int segments)
+        {
+            var mesh = new Mesh { name = "Open Tube Glass Mesh" };
+            var vertices = new Vector3[segments * 4 + 1];
+            float bottom = -height * 0.5f;
+            float top = height * 0.5f;
+
+            for (int i = 0; i < segments; i++)
+            {
+                float angle = (float)(i * Mathf.PI * 2.0 / segments);
+                float x = Mathf.Cos(angle);
+                float z = Mathf.Sin(angle);
+                vertices[i] = new Vector3(x * outer, bottom, z * outer);
+                vertices[segments + i] = new Vector3(x * outer, top, z * outer);
+                vertices[segments * 2 + i] = new Vector3(x * inner, bottom, z * inner);
+                vertices[segments * 3 + i] = new Vector3(x * inner, top, z * inner);
+            }
+            int center = segments * 4;
+            vertices[center] = new Vector3(0f, bottom + 0.015f, 0f);
+
+            var triangles = new System.Collections.Generic.List<int>(segments * 18);
+            for (int i = 0; i < segments; i++)
+            {
+                int n = (i + 1) % segments;
+                // Outer wall
+                triangles.Add(i); triangles.Add(segments + i); triangles.Add(segments + n);
+                triangles.Add(i); triangles.Add(segments + n); triangles.Add(n);
+                // Inner wall
+                triangles.Add(segments * 2 + i); triangles.Add(segments * 2 + n); triangles.Add(segments * 3 + n);
+                triangles.Add(segments * 2 + i); triangles.Add(segments * 3 + n); triangles.Add(segments * 3 + i);
+                // Rolled top edge surface
+                triangles.Add(segments + i); triangles.Add(segments * 3 + i); triangles.Add(segments * 3 + n);
+                triangles.Add(segments + i); triangles.Add(segments * 3 + n); triangles.Add(segments + n);
+                // Bottom annulus and interior base
+                triangles.Add(i); triangles.Add(n); triangles.Add(segments * 2 + n);
+                triangles.Add(i); triangles.Add(segments * 2 + n); triangles.Add(segments * 2 + i);
+                triangles.Add(center); triangles.Add(segments * 2 + n); triangles.Add(segments * 2 + i);
+            }
+            mesh.vertices = vertices;
+            mesh.triangles = triangles.ToArray();
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Mesh CreateTorusMesh(float majorRadius, float minorRadius, int majorSegments, int minorSegments)
+        {
+            var mesh = new Mesh { name = "Rolled Glass Rim Mesh" };
+            var vertices = new Vector3[majorSegments * minorSegments];
+            var triangles = new int[majorSegments * minorSegments * 6];
+            for (int i = 0; i < majorSegments; i++)
+            {
+                float u = (float)(i * Mathf.PI * 2.0 / majorSegments);
+                for (int j = 0; j < minorSegments; j++)
+                {
+                    float v = (float)(j * Mathf.PI * 2.0 / minorSegments);
+                    float ring = majorRadius + minorRadius * Mathf.Cos(v);
+                    vertices[i * minorSegments + j] =
+                        new Vector3(ring * Mathf.Cos(u), minorRadius * Mathf.Sin(v), ring * Mathf.Sin(u));
+                    int ni = (i + 1) % majorSegments;
+                    int nj = (j + 1) % minorSegments;
+                    int a = i * minorSegments + j;
+                    int b = ni * minorSegments + j;
+                    int d = i * minorSegments + nj;
+                    int cc = ni * minorSegments + nj;
+                    int t = (i * minorSegments + j) * 6;
+                    triangles[t] = a; triangles[t + 1] = b; triangles[t + 2] = cc;
+                    triangles[t + 3] = a; triangles[t + 4] = cc; triangles[t + 5] = d;
+                }
+            }
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         private static Material MakeLitMaterial(Color color, float metallic, float smoothness)
@@ -137,6 +214,9 @@ namespace ColorSortArabic.Prototype
             if (material.HasProperty("_SrcBlend")) material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
             if (material.HasProperty("_DstBlend")) material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             if (material.HasProperty("_ZWrite")) material.SetFloat("_ZWrite", 0f);
+            if (material.HasProperty("_Cull")) material.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.SetOverrideTag("RenderType", "Transparent");
             material.renderQueue = (int)RenderQueue.Transparent;
             return material;
         }
