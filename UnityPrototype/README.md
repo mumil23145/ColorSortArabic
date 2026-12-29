@@ -25,7 +25,11 @@ This is a first rendering/animation scaffold, not a finished game or validated A
 
 The first Unity Editor check should be followed by Android device profiling. Do not infer 60 FPS from Editor playback.
 
-## Automated checks\n\nThe repository workflow `.github/workflows/unity-prototype-static.yml` validates the project manifest, pinned editor version, required source files, and key prototype features. This is a scaffold check only; it does not compile C# or replace a Unity Editor/Android build.\n\n## Next implementation steps
+## Automated checks
+
+The repository workflow `.github/workflows/unity-prototype-static.yml` validates the project manifest, pinned editor version, required source files, and key prototype features. This is a scaffold check only; it does not compile C# or replace a Unity Editor/Android build.
+
+## Next implementation steps
 
 1. Create a dedicated URP asset and configure the Forward renderer.
 2. Replace the cylinder with a purpose-built open glass mesh (Blender or generated mesh).
