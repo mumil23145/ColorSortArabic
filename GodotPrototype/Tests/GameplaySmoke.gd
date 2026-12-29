@@ -16,13 +16,13 @@ func _run_tests() -> void:
     assert(game._valid_move(0, 3), "Moving a marble into an empty tube must be valid")
 
     var original_source_size: int = game.stacks[0].size()
-    await game._move_marble(0, 3, false)
+    game._move_marble(0, 3, false)
     assert(game.stacks[0].size() == original_source_size - 1, "Source must lose one marble")
     assert(game.stacks[3].size() == 1, "Target must gain one marble")
     assert(game.move_count == 1, "Move count must increment")
     assert(game.history.size() == 1, "Move must be recorded for undo")
 
-    await game._undo(false)
+    game._undo(false)
     assert(game.stacks[0].size() == original_source_size, "Undo must restore source")
     assert(game.stacks[3].is_empty(), "Undo must empty target")
     assert(game.move_count == 0, "Undo must decrement move count")
