@@ -138,6 +138,21 @@ private class SortView(ctx: Context) : View(ctx) {
         c.drawRect(0f, 0f, w, h, paint); paint.shader = null
         paint.shader = RadialGradient(w * .5f, h * .48f, w * .92f, intArrayOf(0x66ffc17c, 0x35d8794e, 0x0f9d493b, 0x00000000), floatArrayOf(0f, .38f, .72f, 1f), Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, w, h, paint); paint.shader = null
+        for (i in 0..4) {
+            val cx = w * (.12f + i * .19f) + sin(ambientPhase * .55f + i) * dp(18f)
+            paint.shader = LinearGradient(cx, h * .08f, cx + w * .12f, h * .86f,
+                intArrayOf(0x00ffd99a, 0x12ffd18a, 0x08ffb66e, 0x00ffd99a), null, Shader.TileMode.CLAMP)
+            val beam = Path().apply { moveTo(cx - w * .035f, 0f); lineTo(cx + w * .035f, 0f); lineTo(cx + w * .22f, h); lineTo(cx - w * .18f, h); close() }
+            c.drawPath(beam, paint); paint.shader = null
+        }
+        paint.shader = RadialGradient(w * .5f, h * .58f, w * .7f, intArrayOf(0x24ffd69a, 0x10e8784c, 0x00000000), null, Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w, h, paint); paint.shader = null
+        for (i in 0 until 38) {
+            val yy = (i * h / 38f) + sin(i * 1.7f) * dp(3f)
+            paint.color = if (i % 3 == 0) 0x0effd4a0 else 0x0d16080a
+            paint.strokeWidth = dp(.7f)
+            c.drawLine(w * .04f, yy, w * .96f, yy + sin(i.toFloat()) * dp(2f), paint)
+        }
         for (i in 0 until 6) {
             val l = w * i / 6f; val r = w * (i + 1) / 6f
             val colors = if (i % 2 == 0) intArrayOf(0x20f5ad79, 0x12551d19, 0x28f3a16c) else intArrayOf(0x12501c1c, 0x20d17b56, 0x16401819)
@@ -384,6 +399,12 @@ private class SortView(ctx: Context) : View(ctx) {
 
     private fun drawToolbar(c: Canvas) {
         val y = height - dp(126f)
+        val deck = RectF(dp(8f), y - dp(17f), width - dp(8f), height - dp(7f))
+        paint.shader = LinearGradient(0f, deck.top, 0f, deck.bottom, intArrayOf(0x00300e12, 0x88300f15.toInt(), 0xdd16080d.toInt()), null, Shader.TileMode.CLAMP)
+        c.drawRoundRect(deck, dp(18f), dp(18f), paint); paint.shader = null
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = dp(1f); paint.color = 0x55e5ad77
+        c.drawRoundRect(RectF(deck.left + dp(3f), deck.top + dp(3f), deck.right - dp(3f), deck.bottom - dp(3f)), dp(15f), dp(15f), paint)
+        paint.style = Paint.Style.FILL
         val labels = listOf("↶  تراجع", "✦  تلميح", "⟳  إعادة", if (muted) "♪  الصوت" else "♫  كتم")
         for (i in 0..3) {
             val left = width * (.025f + i * .247f)
