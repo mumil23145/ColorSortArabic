@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wood_dark">#19090D</color>
+    <color name="wood_mid">#542326</color>
+    <color name="gold_light">#FFE8B5</color>
+    <color name="gold_deep">#A85D3D</color>
+    <color name="launcher_background">#241015</color>
+</resources>
