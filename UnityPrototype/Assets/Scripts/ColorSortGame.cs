@@ -18,6 +18,9 @@ namespace ColorSortArabic.Runtime
         private readonly Collider[] tubeHits = new Collider[5];
         private readonly List<Transform>[] marbles = new List<Transform>[5];
         private SortBoardState board;
+        private Material[] marbleMaterials;
+        private Material glassMaterial;
+        private Material floorMaterial;
         private Camera sceneCamera;
         private int selected = -1;
         private bool animating;
@@ -31,6 +34,10 @@ namespace ColorSortArabic.Runtime
             Screen.orientation = ScreenOrientation.Portrait;
             QualitySettings.vSyncCount = 0;
             board = new SortBoardState(4, Levels);
+            marbleMaterials = new Material[Palette.Length];
+            for (int i=0;i<Palette.Length;i++) marbleMaterials[i] = Lit(Palette[i],.05f,.95f);
+            glassMaterial = Glass();
+            floorMaterial = Lit(new Color(.12f,.05f,.03f),.12f,.4f);
             BuildStage();
             RefreshMarbles();
         }
@@ -61,7 +68,7 @@ namespace ColorSortArabic.Runtime
             var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.name = "Walnut Stage"; floor.transform.position = new Vector3(0,-4,.5f);
             floor.transform.localScale = new Vector3(12,.35f,3);
-            floor.GetComponent<Renderer>().material = Lit(new Color(.12f,.05f,.03f),.12f,.4f);
+            floor.GetComponent<Renderer>().sharedMaterial = floorMaterial;
 
             Vector3[] positions = {
                 new Vector3(-2.35f,1.25f,0), new Vector3(0,1.25f,0), new Vector3(2.35f,1.25f,0),
@@ -75,7 +82,7 @@ namespace ColorSortArabic.Runtime
                 var tube = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 tube.name = "Glass Tube "+(i+1); tube.transform.SetParent(tubeRoot.transform,false);
                 tube.transform.localScale = new Vector3(1.2f,1.85f,1.2f);
-                tube.GetComponent<Renderer>().material = Glass();
+                tube.GetComponent<Renderer>().sharedMaterial = glassMaterial;
                 Destroy(tube.GetComponent<Collider>());
                 var hitArea = tubeRoot.AddComponent<BoxCollider>();
                 hitArea.size = new Vector3(1.6f,3.9f,1.1f);
@@ -158,7 +165,7 @@ namespace ColorSortArabic.Runtime
                     marble.name="Marble"; marble.transform.SetParent(tubes[tube],false);
                     marble.transform.localPosition=new Vector3(0,-1.24f+slot*.63f,-.12f);
                     marble.transform.localScale=Vector3.one*.62f;
-                    marble.GetComponent<Renderer>().material=Lit(Palette[board.ColorAt(tube,slot)],.05f,.95f);
+                    marble.GetComponent<Renderer>().sharedMaterial=marbleMaterials[board.ColorAt(tube,slot)];
                     Destroy(marble.GetComponent<Collider>());
                     marbles[tube].Add(marble.transform);
                 }
@@ -225,6 +232,12 @@ namespace ColorSortArabic.Runtime
             texture.hideFlags=HideFlags.HideAndDontSave; texture.SetPixel(0,0,color); texture.Apply(); return texture;
         }
         private void OnDestroy()
-        { if(panelTexture!=null)Destroy(panelTexture); if(buttonTexture!=null)Destroy(buttonTexture); }
+        {
+            if(panelTexture!=null)Destroy(panelTexture);
+            if(buttonTexture!=null)Destroy(buttonTexture);
+            if(marbleMaterials!=null)foreach(Material material in marbleMaterials)if(material!=null)Destroy(material);
+            if(glassMaterial!=null)Destroy(glassMaterial);
+            if(floorMaterial!=null)Destroy(floorMaterial);
+        }
     }
 }
