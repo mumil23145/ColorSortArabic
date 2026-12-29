@@ -7,7 +7,9 @@ import android.view.MotionEvent
 import android.view.View
 import android.content.Context
 import android.content.pm.ActivityInfo
-import android.media.ToneGenerator
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
 import kotlin.math.*
 import kotlin.random.Random
 
@@ -24,6 +26,75 @@ class MainActivity : Activity() {
     }
 }
 
+private class GameAudio {
+    private val rate = 22050
+    private var muted = false
+    private var music: AudioTrack? = null
+    private var click: AudioTrack? = null
+    private var win: AudioTrack? = null
+    init {
+        music = makeTrack(makeMusic(), true)
+        click = makeTrack(makeClick(), false)
+        win = makeTrack(makeWin(), false)
+        music?.play()
+    }
+    private fun makeTrack(data: ShortArray, loop: Boolean): AudioTrack {
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+            .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(data.size * 2).build()
+        track.write(data, 0, data.size, AudioTrack.WRITE_BLOCKING)
+        if (loop) track.setLoopPoints(0, data.size, -1)
+        track.setVolume(if (muted) 0f else .30f)
+        return track
+    }
+    private fun makeMusic(): ShortArray {
+        val seconds = 12
+        val count = rate * seconds
+        val out = ShortArray(count)
+        val chords = arrayOf(doubleArrayOf(110.0,164.81,220.0), doubleArrayOf(98.0,146.83,196.0),
+            doubleArrayOf(130.81,196.0,261.63), doubleArrayOf(87.31,130.81,174.61))
+        for (i in 0 until count) {
+            val t = i.toDouble() / rate
+            val bar = ((t / 3.0).toInt()).coerceIn(0, 3)
+            val local = t % 3.0
+            val fade = min(1.0,t*2.0) * min(1.0,(seconds-t)*2.0)
+            var v = 0.0
+            for ((k,hz) in chords[bar].withIndex()) {
+                val phase = 2.0*Math.PI*hz*t
+                v += sin(phase) * (if (k==0) .13 else .075) + sin(phase*2.0)*.018
+            }
+            val note = when ((local/.75).toInt()) { 0 -> 440.0; 1 -> 523.25; 2 -> 392.0; else -> 349.23 }
+            v += sin(2.0*Math.PI*note*t)*.045*exp(-((local%.75)*2.8))
+            out[i] = (v*fade*32767.0).toInt().coerceIn(-32767,32767).toShort()
+        }
+        return out
+    }
+    private fun makeClick(): ShortArray {
+        val n = (rate*.095).toInt()
+        return ShortArray(n) { i ->
+            val t=i.toDouble()/rate; val f=760.0-360.0*i.toDouble()/n
+            val v=(sin(2.0*Math.PI*f*t)*.34+sin(2.0*Math.PI*f*2.1*t)*.09)*exp(-t*34.0)
+            (v*32767).toInt().toShort()
+        }
+    }
+    private fun makeWin(): ShortArray {
+        val n=rate*2; val notes=doubleArrayOf(523.25,659.25,783.99,1046.5)
+        return ShortArray(n) { i ->
+            val t=i.toDouble()/rate; val k=min(3,(t/.38).toInt()); val local=t-k*.38
+            val env=exp(-local*3.2)*min(1.0,(2.0-t)*3.0)
+            val v=(sin(2.0*Math.PI*notes[k]*t)*.24+sin(4.0*Math.PI*notes[k]*t)*.06)*env
+            (v*32767).toInt().coerceIn(-32767,32767).toShort()
+        }
+    }
+    fun click() { if (!muted) { click?.pause(); click?.reloadStaticData(); click?.play() } }
+    fun victory() { if (!muted) { win?.pause(); win?.reloadStaticData(); win?.play() } }
+    fun setMuted(value:Boolean) { muted=value; music?.setVolume(if(muted) 0f else .30f) }
+    fun release() { listOf(music,click,win).forEach { it?.release() }; music=null; click=null; win=null }
+}
+
 private class SortView(ctx: Context) : View(ctx) {
     private val specs = listOf(3 to 4, 4 to 4, 5 to 4, 6 to 4, 7 to 4, 8 to 4, 8 to 5, 9 to 5, 10 to 5, 12 to 5)
     private val palette = intArrayOf(
@@ -32,7 +103,7 @@ private class SortView(ctx: Context) : View(ctx) {
         0xff9ba9bb.toInt(), 0xffa9ce43.toInt(), 0xffa4774b.toInt(), 0xff6678e8.toInt()
     )
     private val prefs = ctx.getSharedPreferences("progress", Context.MODE_PRIVATE)
-    private val tone = ToneGenerator(3, 65)
+    private val audio = GameAudio()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val random = Random(7412)
     private var page = 0
@@ -115,7 +186,7 @@ private class SortView(ctx: Context) : View(ctx) {
             prefs.edit()
                 .putInt("open", max(prefs.getInt("open", 0), min(9, level + 1)))
                 .putInt("star" + level, max(prefs.getInt("star" + level, 0), stars)).apply()
-            if (!muted) tone.startTone(ToneGenerator.TONE_PROP_ACK, 420)
+            audio.victory()
         }
     }
 
@@ -482,7 +553,7 @@ private class SortView(ctx: Context) : View(ctx) {
                 }
                 x < width * .5f -> hint = "انقل الكرة إلى أنبوب فارغ أو فوق لون مطابق"
                 x < width * .75f -> start(level)
-                else -> muted = !muted
+                else -> { muted = !muted; audio.setMuted(muted) }
             }
             invalidate(); return true
         }
@@ -508,7 +579,7 @@ private class SortView(ctx: Context) : View(ctx) {
                         if (tubes[i].size == cap && tubes[i].all { it == ball }) burst(rects[i].centerX(), rects[i].centerY(), palette[ball], 30)
                         history.add(Triple(from, i, ball))
                         moves++
-                        if (!muted) tone.startTone(ToneGenerator.TONE_PROP_BEEP, 55)
+                        audio.click()
                         checkWin()
                     } else if (from == i) {
                         selected = -1
