@@ -44,7 +44,7 @@ class SortView(ctx:Context):View(ctx){
  // Warm dark walnut background with hand-drawn vertical grain.
  p.shader=LinearGradient(0f,0f,width.toFloat(),height.toFloat(),0xff160b12.toInt(),0xff4a1720.toInt(),Shader.TileMode.CLAMP);c.drawRect(0f,0f,width.toFloat(),height.toFloat(),p);p.shader=null
  val wood=Paint(3);wood.strokeWidth=1.2f
- for(i in 0..34){val x=(i*53f+17f)%width;wood.color=if(i%3==0)0x229d5360 else 0x186d3440;c.drawLine(x,0f,x+sin(i*1.7)*10f,height.toFloat(),wood)}
+ for(i in 0..34){val x=(i*53f+17f)%width;wood.color=if(i%3==0)0x229d5360 else 0x186d3440;c.drawLine(x,0f,x+(sin(i*1.7)*10f).toFloat(),height.toFloat(),wood)}
  val shade=Paint(3);shade.shader=LinearGradient(0f,0f,0f,height.toFloat(),0x55000000,0x08000000,Shader.TileMode.CLAMP);c.drawRect(0f,0f,width.toFloat(),height.toFloat(),shade);shade.shader=null
  fun label(s:String,x:Float,y:Float,size:Float,col:Int=Color.WHITE){p.color=col;p.textSize=size;p.textAlign=Paint.Align.CENTER;p.typeface=Typeface.DEFAULT_BOLD;c.drawText(s,x,y,p)}
  fun button(s:String,l:Float,t:Float,r:Float,b:Float){p.color=0xff55252a.toInt();c.drawRoundRect(l,t+3,r,b+3,15f,15f,p);p.color=0xffa85b48.toInt();c.drawRoundRect(l,t,r,b,15f,15f,p);p.style=Paint.Style.STROKE;p.strokeWidth=1.5f;p.color=0xffffc49a.toInt();c.drawRoundRect(l,t,r,b,15f,15f,p);p.style=Paint.Style.FILL;label(s,(l+r)/2,(t+b)/2+6,15f,0xffffead9.toInt())}
@@ -62,7 +62,7 @@ class SortView(ctx:Context):View(ctx){
   p.color=if(i==selected)0xffffd36b.toInt() else 0xffffdfcf.toInt()
   c.drawRoundRect(rect,tw*.22f,tw*.22f,p);p.style=Paint.Style.FILL
   p.color=0x55ffffff;c.drawLine(rect.left+5,y+10,rect.left+5,rect.bottom-10,p)
-  b.forEachIndexed{j,col->
+  tubes[i].forEachIndexed{j,col->
    val r=min(tw*.34f,(th-18f)/(specs[level].second*2.25f))
    val by=rect.bottom-10-r-j*(r*2+2)
    p.shader=RadialGradient(x-r*.34f,by-r*.42f,r*1.55f,intArrayOf(0xfffff5df.toInt(),palette[col],0xff49212b.toInt()),floatArrayOf(0f,.48f,1f),Shader.TileMode.CLAMP)
