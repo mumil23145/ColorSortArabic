@@ -30,10 +30,9 @@ namespace ColorSortArabic.Editor
             if (!AssetDatabase.IsValidFolder("Assets/Scenes"))
                 AssetDatabase.CreateFolder("Assets", "Scenes");
 
-            var scene = SceneManager.GetSceneByPath(ScenePath);
-            if (!scene.IsValid())
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) == null)
             {
-                scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
                 var root = new GameObject("ColorSortArabic Prototype");
                 root.AddComponent<PrototypeBootstrap>();
                 EditorSceneManager.SaveScene(scene, ScenePath);
