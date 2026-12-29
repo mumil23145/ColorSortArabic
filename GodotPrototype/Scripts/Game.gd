@@ -211,9 +211,11 @@ func _valid_move(source: int, target: int) -> bool:
     return stacks[target].is_empty() or stacks[target][-1] == stacks[source][-1]
 
 func _move_marble(source: int, target: int) -> void:
+    var marble: MeshInstance3D = _find_top_marble(source)
+    if marble == null:
+        return
     var color_index: int = stacks[source].pop_back()
     stacks[target].append(color_index)
-    var marble: MeshInstance3D = _find_top_marble(source)
     if marble == null:
         # The transferred marble remains a child of its source until reparented.
         return
@@ -257,9 +259,9 @@ func _undo() -> void:
     if busy or history.is_empty():
         return
     var record: Dictionary = history.pop_back()
+    var marble := _find_top_marble(record.target)
     var color_index: int = stacks[record.target].pop_back()
     stacks[record.source].append(color_index)
-    var marble := _find_top_marble(record.target)
     if marble:
         marble.reparent(tubes[record.source], true)
         var tween := create_tween()
