@@ -14,7 +14,7 @@ namespace ColorSortArabic.Prototype
 
         private Transform[] tubes;
         private int tubeCapacity = 4;
-        private int SetSelectedSource(-1);
+        private int selectedSource = -1;
         private bool running;
         private Camera sceneCamera;
         private GameObject[] selectionHighlights;
