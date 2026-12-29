@@ -51,8 +51,10 @@ jobs:
           assert "CreateGlassHighlight" in bootstrap
           assert "MakeWalnutMaterial" in bootstrap
           assert "Procedural Dark Walnut Grain" in bootstrap
-          assert "IEnumerator Transfer" in animation
+          assert "IEnumerator TransferTopMarble" in animation
           assert "Input.GetMouseButtonDown" in animation
           assert "SetParent(targetTube, true)" in animation
+          assert "FindTopMarble" in animation and "CountMarbles" in animation
+          assert "stackSpacing" in animation and "tubeCapacity" in animation
           print("Unity prototype scaffold checks passed.")
           PY
