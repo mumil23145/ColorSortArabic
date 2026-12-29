@@ -107,5 +107,36 @@ jobs:
           assert 'No compatible lit shader was found' in bootstrap
           assert 'No compatible glass shader was found' in bootstrap
           assert "mover.Configure(tubes, 4, selectionHighlights)" in bootstrap
+          # Verify the authored starting board is solvable under the same top-marble rules.
+          from collections import deque
+          initial = ((0, 1, 2, 0), (1, 2, 0, 1), (2, 0, 1, 2), ())
+          queue = deque([(initial, 0)])
+          visited = {initial}
+          minimum_moves = None
+          while queue:
+              state, depth = queue.popleft()
+              if all(not tube or (len(tube) == 4 and len(set(tube)) == 1) for tube in state):
+                  minimum_moves = depth
+                  break
+              for source_index, source in enumerate(state):
+                  if not source:
+                      continue
+                  color = source[-1]
+                  for target_index, target in enumerate(state):
+                      if source_index == target_index or len(target) >= 4:
+                          continue
+                      if target and target[-1] != color:
+                          continue
+                      next_state = list(state)
+                      next_state[source_index] = source[:-1]
+                      next_state[target_index] = target + (color,)
+                      next_state = tuple(next_state)
+                      if next_state not in visited:
+                          visited.add(next_state)
+                          queue.append((next_state, depth + 1))
+          assert minimum_moves is not None, "Authored starting board is not solvable"
+          assert minimum_moves == 16, f"Unexpected shortest solution length: {minimum_moves}"
+          print(f"Starting board is solvable in {minimum_moves} legal moves.")
+
           print("Unity prototype scaffold checks passed.")
           PY
