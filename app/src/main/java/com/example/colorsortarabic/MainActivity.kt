@@ -20,14 +20,14 @@ class SortView(ctx:Context):View(ctx){
   val n=tubes.size
   val cols=when { n<=6 -> 3; n<=8 -> 4; n<=12 -> 4; else -> 5 }
   val rows=ceil(n.toFloat()/cols).toInt()
-  val top=height*.20f
-  val bottom=height*.79f
+  val top=height*.16f
+  val bottom=height*.84f
   val areaH=bottom-top
   val gapX=width*.025f
   val cellW=(width-2*width*.045f-(cols-1)*gapX)/cols
   val gapY=min(26f,areaH*.055f)
-  val tubeH=min(178f,(areaH-(rows-1)*gapY)/rows)
-  val tubeW=min(cellW*.72f,tubeH*.34f)
+  val tubeH=min(238f,(areaH-(rows-1)*gapY)/rows)
+  val tubeW=min(cellW*.84f,tubeH*.52f)
   val usedH=rows*tubeH+(rows-1)*gapY
   val startY=top+(areaH-usedH)/2f
   return tubes.indices.map { i ->
@@ -63,15 +63,15 @@ class SortView(ctx:Context):View(ctx){
   c.drawRoundRect(rect,tw*.22f,tw*.22f,p);p.style=Paint.Style.FILL
   p.color=0x55ffffff;c.drawLine(rect.left+5,y+10,rect.left+5,rect.bottom-10,p)
   tubes[i].forEachIndexed{j,col->
-   val r=min(tw*.34f,(th-18f)/(specs[level].second*2.25f))
+   val r=min(tw*.37f,(th-22f)/(specs[level].second*2.18f))
    val by=rect.bottom-10-r-j*(r*2+2)
    p.shader=RadialGradient(x-r*.34f,by-r*.42f,r*1.55f,intArrayOf(0xfffff5df.toInt(),palette[col],0xff49212b.toInt()),floatArrayOf(0f,.48f,1f),Shader.TileMode.CLAMP)
    c.drawCircle(x,by,r,p);p.shader=null
    p.color=0x99ffffff.toInt();c.drawOval(x-r*.55f,by-r*.72f,x-r*.18f,by-r*.42f,p)
   }
  }
- val by=height-100f;button("تراجع",width*.03f,by,width*.25f,by+48);button("تلميح",width*.27f,by,width*.49f,by+48);button("إعادة",width*.51f,by,width*.73f,by+48);button(if(muted)"الصوت" else "كتم",width*.75f,by,width*.97f,by+48);label(if(won)"أحسنت! اضغط للمتابعة" else hint.ifEmpty{"اختر أنبوباً ثم أنبوباً آخر"},width/2f,height-30f,14f,0xffdbe9f5.toInt())
+ val by=height-104f;button("تراجع",width*.03f,by,width*.25f,by+48);button("تلميح",width*.27f,by,width*.49f,by+48);button("إعادة",width*.51f,by,width*.73f,by+48);button(if(muted)"الصوت" else "كتم",width*.75f,by,width*.97f,by+48);label(if(won)"أحسنت! اضغط للمتابعة" else hint.ifEmpty{"اختر أنبوباً ثم أنبوباً آخر"},width/2f,height-30f,14f,0xffdbe9f5.toInt())
  }
- override fun onTouchEvent(e:MotionEvent):Boolean{if(e.action!=MotionEvent.ACTION_UP)return true;val x=e.x;val y=e.y;if(page==0){page=1;invalidate();return true};if(page==1){for(i in 0..9){val l=20f+(i%2)*(width/2f);val t=105f+(i/2)*((height-140)/5f);if(x in l..(l+width/2-30)&&y in t..(t+65)&&i<=pref.getInt("open",0)){start(i);return true}};return true};if(won){if(level<9)start(level+1) else page=1;invalidate();return true};val by=height-100f;if(y>=by){when{x<width*.25f->{if(history.isNotEmpty()){val m=history.removeAt(history.lastIndex);tubes[m.second].removeAt(tubes[m.second].lastIndex);tubes[m.first].add(m.third);moves=max(0,moves-1)}};x<width*.5f->{hint="انقل الكرة العليا إلى أنبوب فارغ أو لون مطابق"};x<width*.75f->start(level);else->muted=!muted};invalidate();return true}
+ override fun onTouchEvent(e:MotionEvent):Boolean{if(e.action!=MotionEvent.ACTION_UP)return true;val x=e.x;val y=e.y;if(page==0){page=1;invalidate();return true};if(page==1){for(i in 0..9){val l=20f+(i%2)*(width/2f);val t=105f+(i/2)*((height-140)/5f);if(x in l..(l+width/2-30)&&y in t..(t+65)&&i<=pref.getInt("open",0)){start(i);return true}};return true};if(won){if(level<9)start(level+1) else page=1;invalidate();return true};val by=height-104f;if(y>=by){when{x<width*.25f->{if(history.isNotEmpty()){val m=history.removeAt(history.lastIndex);tubes[m.second].removeAt(tubes[m.second].lastIndex);tubes[m.first].add(m.third);moves=max(0,moves-1)}};x<width*.5f->{hint="انقل الكرة العليا إلى أنبوب فارغ أو لون مطابق"};x<width*.75f->start(level);else->muted=!muted};invalidate();return true}
  val rects=tubeRects();for(i in tubes.indices){val r=rects[i];if(r.contains(x,y)){if(selected<0){if(tubes[i].isNotEmpty())selected=i}else{val a=selected;val b=i;val cap=specs[level].second;if(a!=b&&tubes[a].isNotEmpty()&&tubes[b].size<cap&&(tubes[b].isEmpty()||tubes[b].last()==tubes[a].last())){val v=tubes[a].removeAt(tubes[a].lastIndex);tubes[b].add(v);history.add(Triple(a,b,v));moves++;winCheck()};selected=-1};invalidate();return true}};selected=-1;invalidate();return true}
 }
