@@ -61,7 +61,7 @@ jobs:
           assert "initialState.Clear()" in animation
           assert "private void RestartBoard()" in animation
           assert "moveHistory.Clear()" in animation
-          assert '"MOVES: " + moveHistory.Count' in animation
+          assert '"MOVES  " + moveHistory.Count' in animation
           assert '"RESTART"' in animation
           assert "moveHistory.Peek()" in animation
           assert "SetSelectedSource(int index)" in animation
