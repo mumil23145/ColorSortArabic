@@ -21,7 +21,7 @@ Open the `UnityPrototype` folder as a separate Unity project. If the exact edito
 
 ## Important limitations
 
-This is a first rendering/animation scaffold, not a finished game or validated APK. The initial glass uses a low-cost transparent material and does not implement physical refraction. The open tube and rolled rim are generated meshes and still need visual inspection for normals, transparency sorting, and proportions. The demonstration currently runs automatically; tap-driven puzzle interaction is the next step.
+This is a first rendering/animation scaffold, not a finished game or validated APK. The initial glass uses a low-cost transparent material and does not implement physical refraction. The open tube and rolled rim are generated meshes and still need visual inspection for normals, transparency sorting, and proportions. The current interaction is a deliberately small one-move demonstration: tap the source tube, then tap the target tube. Full sorting rules, undo, move validation, and multiple moves are not implemented yet.
 
 The first Unity Editor check should be followed by Android device profiling. Do not infer 60 FPS from Editor playback.
 
@@ -33,6 +33,6 @@ The repository workflow `.github/workflows/unity-prototype-static.yml` validates
 
 1. Create a dedicated URP asset and configure the Forward renderer.
 2. Inspect and tune the generated open glass mesh and rolled rim in the Unity Editor.
-3. Replace the auto-running demonstration with tap-driven tube-to-tube moves and explicit game-state transitions.
+3. Expand the current one-move tap interaction into validated stack-based tube-to-tube moves and explicit game-state transitions.
 4. Add a comparison scene for low-cost glass versus a more expensive refraction treatment.
 5. Profile CPU/GPU frame time, memory, thermal behavior, and APK size on the target Android device.
