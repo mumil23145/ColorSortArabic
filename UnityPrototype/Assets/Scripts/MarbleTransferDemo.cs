@@ -13,17 +13,14 @@ namespace ColorSortArabic.Prototype
         [SerializeField, Min(0f)] private float arcHeight = 2.15f;
         [SerializeField, Min(0f)] private float settleAmplitude = 0.10f;
 
-        private Vector3 start;
         private Vector3 end;
         private Transform marble;
         private bool running;
 
-        public void Configure(Vector3 from, Vector3 to)
+        public void Configure(Transform movingMarble, Vector3 destination)
         {
-            start = from;
-            end = to;
-            var sphere = GameObject.Find("Marble 1");
-            if (sphere != null) marble = sphere.transform;
+            marble = movingMarble;
+            end = destination;
             if (marble != null) StartCoroutine(Transfer());
         }
 
@@ -46,9 +43,11 @@ namespace ColorSortArabic.Prototype
                 float t = Mathf.Clamp01(elapsed / duration);
                 // Smoothstep controls endpoint velocity; quadratic Bezier controls arc.
                 float eased = t * t * (3f - 2f * t);
-                Vector3 a = Vector3.Lerp(p0, p1, eased);
-                Vector3 b = Vector3.Lerp(p1, p2, eased);
-                marble.position = Vector3.Lerp(a, b, eased);
+                float inverse = 1f - eased;
+                // Quadratic Bezier: one continuous curve with zero endpoint velocity.
+                marble.position = inverse * inverse * p0 +
+                                  2f * inverse * eased * p1 +
+                                  eased * eased * p2;
                 yield return null;
             }
 
