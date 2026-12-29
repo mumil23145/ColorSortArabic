@@ -24,6 +24,7 @@ var undo_button: Button
 var restart_button: Button
 var next_button: Button
 var camera: Camera3D
+var highlights: Array = []
 
 func _ready() -> void:
     _build_stage()
@@ -40,6 +41,16 @@ func _build_stage() -> void:
     camera.projection = Camera3D.PROJECTION_ORTHOGONAL
     camera.size = 10.5
     camera.current = true
+
+    var world := WorldEnvironment.new()
+    var environment := Environment.new()
+    environment.background_mode = Environment.BG_COLOR
+    environment.background_color = Color(0.035, 0.045, 0.075)
+    environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    environment.ambient_light_color = Color(0.32, 0.37, 0.48)
+    environment.ambient_light_energy = 0.7
+    world.environment = environment
+    add_child(world)
 
     var key := DirectionalLight3D.new()
     key.rotation_degrees = Vector3(-35, -25, 0)
@@ -75,6 +86,7 @@ func _build_board() -> void:
         add_child(tube)
         tubes.append(tube)
         _make_tube_visual(tube)
+        highlights.append(_make_highlight(tube))
 
 func _make_tube_visual(parent: Node3D) -> void:
     var glass := MeshInstance3D.new()
@@ -111,6 +123,33 @@ func _make_tube_visual(parent: Node3D) -> void:
     foot.position.y = -1.62
     foot.material_override = _metal_material(Color(0.48, 0.29, 0.12), 0.28)
     parent.add_child(foot)
+
+func _make_highlight(parent: Node3D) -> MeshInstance3D:
+    var halo := MeshInstance3D.new()
+    var ring := TorusMesh.new()
+    ring.inner_radius = 0.68
+    ring.outer_radius = 0.76
+    halo.mesh = ring
+    halo.position.y = 1.78
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(1.0, 0.62, 0.16)
+    material.emission_enabled = true
+    material.emission = Color(1.0, 0.32, 0.04)
+    material.emission_energy_multiplier = 1.3
+    material.metallic = 0.7
+    material.roughness = 0.22
+    halo.material_override = material
+    halo.visible = false
+    parent.add_child(halo)
+    return halo
+
+func _process(_delta: float) -> void:
+    var pulse := 1.0 + sin(Time.get_ticks_msec() * 0.0032) * 0.035
+    for i in range(highlights.size()):
+        var active: bool = solved or i == selected
+        highlights[i].visible = active
+        if active:
+            highlights[i].scale = Vector3.ONE * pulse
 
 func _metal_material(color: Color, rough: float) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
@@ -216,9 +255,6 @@ func _move_marble(source: int, target: int) -> void:
         return
     var color_index: int = stacks[source].pop_back()
     stacks[target].append(color_index)
-    if marble == null:
-        # The transferred marble remains a child of its source until reparented.
-        return
     marble.reparent(tubes[target], true)
     var start := marble.position
     var finish := Vector3(0, -1.34 + (stacks[target].size() - 1) * SPACING, -0.12)
