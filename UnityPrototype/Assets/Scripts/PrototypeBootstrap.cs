@@ -9,6 +9,13 @@ namespace ColorSortArabic.Prototype
     /// </summary>
     public sealed class PrototypeBootstrap : MonoBehaviour
     {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void LaunchPrototype()
+        {
+            if (FindObjectOfType<PrototypeBootstrap>() == null)
+                new GameObject("ColorSortArabic Prototype").AddComponent<PrototypeBootstrap>();
+        }
+
         [Header("Scene")]
         [SerializeField] private int marbleCount = 4;
         [SerializeField] private float tubeHeight = 3.6f;
