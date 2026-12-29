@@ -1,0 +1,34 @@
+# ColorSortArabic Unity Vertical Slice
+
+This is an isolated prototype. It does not replace or modify the production Android/Kotlin app.
+
+## Purpose
+
+Validate whether Unity 6 + URP can deliver a more convincing glass-and-marble scene and smoother transfer animation on the target Android phone before any migration decision.
+
+## Editor baseline
+
+Unity 6.0.32f1, with the Universal Render Pipeline package declared in `Packages/manifest.json`.
+
+Open the `UnityPrototype` folder as a separate Unity project. If the exact editor revision is not installed, install Unity 6.0.32f1 through Unity Hub or update `ProjectVersion.txt` deliberately and record the new revision.
+
+## Current prototype contents
+
+- Runtime-generated camera and warm/cool directional lighting.
+- Procedural stage, glass-like tube shell, rim, and four glossy marbles.
+- One marble is moved along a curved path, then given a short damped settling response.
+- The transfer uses one existing marble object; it does not create a duplicate visual marble.
+
+## Important limitations
+
+This is a first rendering/animation scaffold, not a finished game or validated APK. The initial glass uses a low-cost transparent material and does not implement physical refraction. The primitive cylinder is a temporary visual stand-in; its top is not a physically accurate open glass rim. These are deliberate first-pass compromises to establish the scene and motion pipeline.
+
+The first Unity Editor check should be followed by Android device profiling. Do not infer 60 FPS from Editor playback.
+
+## Next implementation steps
+
+1. Create a dedicated URP asset and configure the Forward renderer.
+2. Replace the cylinder with a purpose-built open glass mesh (Blender or generated mesh).
+3. Replace the auto-running demonstration with tap-driven tube-to-tube moves and explicit game-state transitions.
+4. Add a comparison scene for low-cost glass versus a more expensive refraction treatment.
+5. Profile CPU/GPU frame time, memory, thermal behavior, and APK size on the target Android device.
