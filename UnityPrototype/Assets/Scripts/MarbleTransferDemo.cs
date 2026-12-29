@@ -142,7 +142,6 @@ namespace ColorSortArabic.Prototype
         {
             Rect safeArea = Screen.safeArea;
             float scale = Mathf.Clamp(safeArea.width / 420f, 0.82f, 1.35f);
-            float topInset = Screen.height - safeArea.yMax;
             float topPanelBottom = safeArea.yMax - 116f * scale;
             float topPanelTop = safeArea.yMax - 12f * scale;
             float bottomControlsTop = safeArea.yMin + 70f * scale;
