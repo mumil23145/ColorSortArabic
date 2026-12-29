@@ -47,13 +47,16 @@ namespace ColorSortArabic.Prototype
             }
 
             Transform tapped = hit.collider.transform;
-            if (tapped == sourceTube)
+            bool hitSource = tapped == sourceTube || tapped.IsChildOf(sourceTube);
+            bool hitTarget = tapped == targetTube || tapped.IsChildOf(targetTube);
+
+            if (hitSource)
             {
                 sourceSelected = true;
                 return;
             }
 
-            if (tapped == targetTube && sourceSelected)
+            if (hitTarget && sourceSelected)
             {
                 sourceSelected = false;
                 StartCoroutine(Transfer());
