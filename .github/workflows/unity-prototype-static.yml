@@ -138,5 +138,61 @@ jobs:
           assert minimum_moves == 16, f"Unexpected shortest solution length: {minimum_moves}"
           print(f"Starting board is solvable in {minimum_moves} legal moves.")
 
+          # Catch unmatched C# delimiters without pretending this replaces the Unity compiler.
+          def check_csharp_delimiters(source, filename):
+              pairs = {")": "(", "]": "[", "}": "{"}
+              stack = []
+              state = "code"
+              i = 0
+              line = 1
+              while i < len(source):
+                  ch = source[i]
+                  nxt = source[i + 1] if i + 1 < len(source) else ""
+                  if ch == "\\n":
+                      line += 1
+                  if state == "line_comment":
+                      if ch == "\\n":
+                          state = "code"
+                  elif state == "block_comment":
+                      if ch == "*" and nxt == "/":
+                          state = "code"
+                          i += 1
+                  elif state == "string":
+                      if ch == "\\\\":
+                          i += 1
+                      elif ch == '"':
+                          state = "code"
+                  elif state == "char":
+                      if ch == "\\\\":
+                          i += 1
+                      elif ch == "'":
+                          state = "code"
+                  else:
+                      if ch == "/" and nxt == "/":
+                          state = "line_comment"
+                          i += 1
+                      elif ch == "/" and nxt == "*":
+                          state = "block_comment"
+                          i += 1
+                      elif ch == '"':
+                          state = "string"
+                      elif ch == "'":
+                          state = "char"
+                      elif ch in "([{":
+                          stack.append((ch, line))
+                      elif ch in ")]}":
+                          assert stack and stack[-1][0] == pairs[ch], (
+                              f"{filename}:{line}: unmatched {ch}"
+                          )
+                          stack.pop()
+                  i += 1
+              assert state not in ("block_comment", "string", "char"), (
+                  f"{filename}: unterminated {state}"
+              )
+              assert not stack, f"{filename}: unclosed delimiters {stack[-3:]}"
+
+          for source_path in (root / "Assets").rglob("*.cs"):
+              check_csharp_delimiters(source_path.read_text(encoding="utf-8"), source_path)
+
           print("Unity prototype scaffold checks passed.")
           PY
