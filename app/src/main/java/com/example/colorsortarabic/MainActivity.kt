@@ -51,6 +51,8 @@ private class SortView(ctx: Context) : View(ctx) {
     private data class Spark(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val color: Int, val size: Float)
     private val sparks = mutableListOf<Spark>()
     private var ambientPhase = 0f
+    private data class BallFlight(val color: Int, val fromX: Float, val fromY: Float, val toX: Float, val toY: Float, var progress: Float = 0f)
+    private var ballFlight: BallFlight? = null
     private val density = resources.displayMetrics.density
     private fun dp(v: Float) = v * density
 
@@ -126,6 +128,16 @@ private class SortView(ctx: Context) : View(ctx) {
         drawHeader(canvas)
         val rects = tubeRects()
         rects.forEachIndexed { i, rect -> drawTube(canvas, rect, i) }
+        ballFlight?.let { flight ->
+            val t = (flight.progress / 1f).coerceIn(0f, 1f)
+            val eased = t * t * (3f - 2f * t)
+            val x = flight.fromX + (flight.toX - flight.fromX) * eased
+            val y = flight.fromY + (flight.toY - flight.fromY) * eased - sin(t * Math.PI).toFloat() * dp(62f)
+            val radius = min(rects.first().width() * .34f, (rects.first().height() - rects.first().width() * .52f) / (specs[level].second * 2.12f))
+            drawMarble(canvas, x, y, radius, palette[flight.color], frame)
+            flight.progress += .075f
+            if (flight.progress >= 1f) ballFlight = null
+        }
         drawAmbientEffects(canvas)
         drawToolbar(canvas)
         if (won) drawWinOverlay(canvas)
@@ -483,7 +495,14 @@ private class SortView(ctx: Context) : View(ctx) {
                     val cap = specs[level].second
                     if (from != i && tubes[from].isNotEmpty() && tubes[i].size < cap &&
                         (tubes[i].isEmpty() || tubes[i].last() == tubes[from].last())) {
+                        val sourceRect = rects[from]
+                        val targetRect = rects[i]
+                        val capNow = specs[level].second
+                        val radiusNow = min(sourceRect.width() * .34f, (sourceRect.height() - sourceRect.width() * .52f) / (capNow * 2.12f))
+                        val sourceY = sourceRect.bottom - sourceRect.width() * .22f - radiusNow - (tubes[from].lastIndex) * (radiusNow * 2f + sourceRect.width() * .035f)
+                        val targetY = targetRect.bottom - targetRect.width() * .22f - radiusNow - tubes[i].size * (radiusNow * 2f + targetRect.width() * .035f)
                         val ball = tubes[from].removeAt(tubes[from].lastIndex)
+                        ballFlight = BallFlight(ball, sourceRect.centerX(), sourceY, targetRect.centerX(), targetY)
                         tubes[i].add(ball)
                         if (tubes[i].size == cap && tubes[i].all { it == ball }) burst(rects[i].centerX(), rects[i].centerY(), palette[ball], 30)
                         history.add(Triple(from, i, ball))
