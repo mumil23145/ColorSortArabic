@@ -112,7 +112,7 @@ jobs:
           assert '"NEXT"' in animation
           assert '"LEVEL " + (currentLevel + 1) + " / " + levelLayouts.Length' in animation
           assert "currentLevel + 1 < levelLayouts.Length" in animation
-          assert "renderer.material.color = marblePalette[colorIndex]" in animation
+          assert "renderer.sharedMaterial.color = marblePalette[colorIndex]" in animation
           assert "private bool ValidateLevelLayouts()" in animation
           assert "if (!ValidateLevelLayouts())" in animation
           # Parse the exact C# layouts, then solve those layouts rather than a duplicate fixture.
