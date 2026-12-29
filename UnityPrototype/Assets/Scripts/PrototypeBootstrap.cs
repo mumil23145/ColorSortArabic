@@ -69,6 +69,7 @@ namespace ColorSortArabic.Prototype
 
             // Four tubes form a compact portrait sorting board: three mixed tubes and one empty tube.
             var tubes = new Transform[4];
+            var selectionHighlights = new GameObject[4];
             Vector3[] tubePositions =
             {
                 new Vector3(-1.05f, 1.85f, 0f),
@@ -82,6 +83,7 @@ namespace ColorSortArabic.Prototype
                 tube.transform.position = tubePositions[i];
                 BuildTube(tube.transform);
                 AddTubeHitCollider(tube.transform);
+                selectionHighlights[i] = CreateSelectionHighlight(tube.transform);
                 tubes[i] = tube.transform;
             }
 
@@ -109,7 +111,20 @@ namespace ColorSortArabic.Prototype
             }
 
             var mover = gameObject.AddComponent<MarbleTransferDemo>();
-            mover.Configure(tubes, 4);
+            mover.Configure(tubes, 4, selectionHighlights);
+        }
+
+        private GameObject CreateSelectionHighlight(Transform parent)
+        {
+            var highlight = new GameObject("Selected Tube - Gold Halo");
+            highlight.transform.SetParent(parent, false);
+            highlight.transform.localPosition = new Vector3(0f, tubeHeight * 0.5f + 0.055f, 0f);
+            var filter = highlight.AddComponent<MeshFilter>();
+            var renderer = highlight.AddComponent<MeshRenderer>();
+            filter.sharedMesh = CreateTorusMesh(tubeRadius - 0.025f, 0.065f, 56, 10);
+            renderer.sharedMaterial = MakeLitMaterial(new Color(1f, 0.68f, 0.2f), 0.72f, 1f);
+            highlight.SetActive(false);
+            return highlight;
         }
 
         private void AddTubeHitCollider(Transform tube)
