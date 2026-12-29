@@ -51,6 +51,8 @@ private class SortView(ctx: Context) : View(ctx) {
     private data class Spark(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val color: Int, val size: Float)
     private val sparks = mutableListOf<Spark>()
     private var ambientPhase = 0f
+    private val density = resources.displayMetrics.density
+    private fun dp(v: Float) = v * density
 
     init {
         setLayerType(LAYER_TYPE_SOFTWARE, null)
@@ -80,14 +82,14 @@ private class SortView(ctx: Context) : View(ctx) {
         val n = tubes.size
         val cols = when { n <= 6 -> 3; n <= 10 -> 4; else -> 5 }
         val rows = ceil(n.toFloat() / cols).toInt()
-        val top = height * .205f
-        val bottom = height * .785f
+        val top = height * .19f
+        val bottom = height * .81f
         val areaH = bottom - top
-        val gapX = width * .025f
+        val gapX = width * .032f
         val cellW = (width - width * .075f - (cols - 1) * gapX) / cols
         val gapY = min(30f, areaH * .065f)
-        val tubeH = min(244f, (areaH - (rows - 1) * gapY) / rows)
-        val tubeW = min(cellW * .82f, tubeH * .49f)
+        val tubeH = min(dp(218f), (areaH - (rows - 1) * gapY) / rows)
+        val tubeW = min(cellW * .94f, tubeH * .43f)
         val usedH = rows * tubeH + (rows - 1) * gapY
         val startY = top + (areaH - usedH) * .5f
         return tubes.indices.map { i ->
@@ -124,11 +126,8 @@ private class SortView(ctx: Context) : View(ctx) {
         drawHeader(canvas)
         val rects = tubeRects()
         rects.forEachIndexed { i, rect -> drawTube(canvas, rect, i) }
-        drawAmbientEffects(canvas)
-        drawAmbientEffects(canvas)
         drawToolbar(canvas)
         if (won) drawWinOverlay(canvas)
-        if (page == 2) postInvalidateOnAnimation()
         if (page == 2) postInvalidateOnAnimation()
     }
 
@@ -229,29 +228,29 @@ private class SortView(ctx: Context) : View(ctx) {
     }
 
     private fun drawHeader(c: Canvas) {
-        val left = width * .19f
-        val right = width * .81f
+        val left = width * .12f
+        val right = width * .88f
         val path = Path().apply {
-            moveTo(left + 19f, 12f); lineTo(right - 19f, 12f)
-            lineTo(right, 34f); lineTo(right - 11f, 58f)
-            lineTo(left + 11f, 58f); lineTo(left, 34f); close()
+            moveTo(left + dp(19f), dp(12f)); lineTo(right - dp(19f), dp(12f))
+            lineTo(right, dp(34f)); lineTo(right - dp(11f), dp(58f))
+            lineTo(left + dp(11f), dp(58f)); lineTo(left, dp(34f)); close()
         }
         paint.color = 0xff17090b.toInt(); c.drawPath(path, paint)
-        paint.shader = LinearGradient(0f, 12f, 0f, 60f,
+        paint.shader = LinearGradient(0f, dp(12f), 0f, dp(60f),
             intArrayOf(0xffffe7b0.toInt(), 0xffbd794b.toInt(), 0xff54272a.toInt()), null, Shader.TileMode.CLAMP)
         c.drawPath(path, paint); paint.shader = null
         paint.style = Paint.Style.STROKE; paint.strokeWidth = 2.5f; paint.color = 0xffffd995.toInt()
         c.drawPath(path, paint)
         paint.strokeWidth = 1f; paint.color = 0x99fff0c8.toInt()
         c.drawPath(path, paint); paint.style = Paint.Style.FILL
-        text(c, "✦  المرحلة " + (level + 1) + " / 10  ✦", width * .5f, 42f, 20f, 0xfffff0cb.toInt())
-        val counter = RectF(width * .32f, 63f, width * .68f, 96f)
+        text(c, "✦  المرحلة " + (level + 1) + " / 10  ✦", width * .5f, dp(42f), dp(20f), 0xfffff0cb.toInt())
+        val counter = RectF(width * .25f, dp(63f), width * .75f, dp(101f))
         paint.shader = LinearGradient(0f, counter.top, 0f, counter.bottom,
             intArrayOf(0xffa75e3d.toInt(), 0xff4c2022.toInt()), null, Shader.TileMode.CLAMP)
         c.drawRoundRect(counter, 14f, 14f, paint); paint.shader = null
         paint.style = Paint.Style.STROKE; paint.strokeWidth = 1.5f; paint.color = 0xffffc783.toInt()
         c.drawRoundRect(counter, 14f, 14f, paint); paint.style = Paint.Style.FILL
-        text(c, "↠  الحركات: " + moves, width * .5f, 85f, 15f, 0xffffefd2.toInt())
+        text(c, "↠  الحركات: " + moves, width * .5f, dp(87f), dp(15f), 0xffffefd2.toInt())
     }
 
     private fun drawTube(c: Canvas, rect: RectF, index: Int) {
@@ -398,14 +397,14 @@ private class SortView(ctx: Context) : View(ctx) {
     }
 
     private fun drawToolbar(c: Canvas) {
-        val y = height - 112f
+        val y = height - dp(126f)
         val labels = listOf("↶  تراجع", "✦  تلميح", "⟳  إعادة", if (muted) "♪  الصوت" else "♫  كتم")
         for (i in 0..3) {
-            val left = width * (.03f + i * .245f)
-            drawButton(c, labels[i], RectF(left, y, left + width * .22f, y + 48f))
+            val left = width * (.025f + i * .247f)
+            drawButton(c, labels[i], RectF(left, y, left + width * .225f, y + dp(58f)))
         }
         text(c, if (won) "أحسنت! اضغط للمتابعة" else hint.ifEmpty { "اختر أنبوباً ثم أنبوباً آخر" },
-            width * .5f, height - 30f, 14f, 0xffffdfb7.toInt(), false)
+            width * .5f, height - dp(30f), dp(14f), 0xffffdfb7.toInt(), false)
     }
 
     private fun drawHome(c: Canvas) {
@@ -452,7 +451,7 @@ private class SortView(ctx: Context) : View(ctx) {
             if (level < 9) start(level + 1) else page = 1
             invalidate(); return true
         }
-        val toolbarY = height - 112f
+        val toolbarY = height - dp(126f)
         if (y >= toolbarY) {
             when {
                 x < width * .25f -> if (history.isNotEmpty()) {
