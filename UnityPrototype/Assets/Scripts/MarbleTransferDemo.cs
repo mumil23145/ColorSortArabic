@@ -19,6 +19,14 @@ namespace ColorSortArabic.Prototype
         private Camera sceneCamera;
         private string statusMessage = "Tap a tube, then choose a matching or empty tube";
         private readonly Stack<MoveRecord> moveHistory = new Stack<MoveRecord>();
+        private readonly List<InitialMarbleState> initialState = new List<InitialMarbleState>();
+
+        private sealed class InitialMarbleState
+        {
+            public Transform marble;
+            public Transform parent;
+            public Vector3 localPosition;
+        }
 
         private sealed class MoveRecord
         {
@@ -32,6 +40,23 @@ namespace ColorSortArabic.Prototype
             tubes = boardTubes;
             tubeCapacity = Mathf.Max(1, capacity);
             sceneCamera = Camera.main;
+            initialState.Clear();
+            if (tubes == null) return;
+            foreach (Transform tube in tubes)
+            {
+                if (tube == null) continue;
+                for (int i = 0; i < tube.childCount; i++)
+                {
+                    Transform child = tube.GetChild(i);
+                    if (!IsMarble(child)) continue;
+                    initialState.Add(new InitialMarbleState
+                    {
+                        marble = child,
+                        parent = tube,
+                        localPosition = child.localPosition
+                    });
+                }
+            }
         }
 
         private void Update()
@@ -145,8 +170,9 @@ namespace ColorSortArabic.Prototype
         private IEnumerator UndoLastMove()
         {
             if (running || moveHistory.Count == 0) yield break;
-            MoveRecord record = moveHistory.Pop();
+            MoveRecord record = moveHistory.Peek();
             if (record.marble == null || record.source == null) yield break;
+            moveHistory.Pop();
             running = true;
             Transform marble = record.marble;
             Vector3 start = marble.position;
@@ -220,6 +246,20 @@ namespace ColorSortArabic.Prototype
             return candidate != null && candidate.name.StartsWith("Marble ");
         }
 
+        private void RestartBoard()
+        {
+            if (running) return;
+            foreach (InitialMarbleState state in initialState)
+            {
+                if (state.marble == null || state.parent == null) continue;
+                state.marble.SetParent(state.parent, false);
+                state.marble.localPosition = state.localPosition;
+            }
+            moveHistory.Clear();
+            selectedSource = -1;
+            statusMessage = "Board restarted - sort all colors";
+        }
+
         private void OnGUI()
         {
             if (running) return;
@@ -232,10 +272,16 @@ namespace ColorSortArabic.Prototype
             };
             style.normal.textColor = Color.white;
             GUI.Label(new Rect(12f, 18f, Screen.width - 24f, 62f), statusMessage, style);
-            GUI.enabled = moveHistory.Count > 0 && !running;
-            if (GUI.Button(new Rect(Screen.width * 0.34f, Screen.height - 76f, Screen.width * 0.32f, 52f), "UNDO"))
+            GUI.Label(new Rect(12f, 78f, Screen.width - 24f, 34f),
+                "MOVES: " + moveHistory.Count, style);
+            GUI.enabled = moveHistory.Count > 0;
+            if (GUI.Button(new Rect(Screen.width * 0.12f, Screen.height - 76f,
+                Screen.width * 0.34f, 52f), "UNDO"))
                 StartCoroutine(UndoLastMove());
             GUI.enabled = true;
+            if (GUI.Button(new Rect(Screen.width * 0.54f, Screen.height - 76f,
+                Screen.width * 0.34f, 52f), "RESTART"))
+                RestartBoard();
         }
     }
 }
