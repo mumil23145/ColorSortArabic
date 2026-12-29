@@ -89,6 +89,10 @@ jobs:
           assert "FindTopMarble" in animation and "CountMarbles" in animation
           assert "stackSpacing" in animation and "tubeCapacity" in animation
           assert "SameMarbleColor" in animation and "IsBoardSolved" in animation
+          assert "private bool boardSolved;" in animation
+          assert "running || boardSolved || sceneCamera == null" in animation
+          assert "boardSolved = IsBoardSolved();" in animation
+          assert "boardSolved = false;" in animation
           assert "Choose an empty tube or the same color" in animation
           assert 'new GameObject($"Glass Tube {i + 1}")' in bootstrap and "int[,] layout" in bootstrap
           assert "CreateSelectionHighlight" in bootstrap
