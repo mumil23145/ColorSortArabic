@@ -26,6 +26,7 @@ Unity 6.0.32f1 with URP 17.0.3. Open the `UnityPrototype` folder as a separate U
 - A solved board locks further tube moves while keeping Undo and Restart available; undo recalculates the solved state.
 - When the board is solved, all four tube halos pulse in gold as a clear completion cue; Undo returns the highlights to the normal selection state.
 - A basic solved-board check reports completion when every non-empty tube is full and contains one color.
+- Static validation runs a breadth-first search over the authored starting layout and confirms that the puzzle is solvable in a shortest path of 16 legal moves.
 
 ## Visual direction and limitations
 
