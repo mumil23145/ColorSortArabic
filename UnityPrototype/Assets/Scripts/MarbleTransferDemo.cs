@@ -10,7 +10,7 @@ namespace ColorSortArabic.Prototype
     public sealed class MarbleTransferDemo : MonoBehaviour
     {
         [SerializeField, Min(0.25f)] private float duration = 0.62f;
-        [SerializeField, Min(0f)] private float arcHeight = 1.35f;
+        [SerializeField, Min(0f)] private float arcHeight = 1.65f;
         [SerializeField, Min(0f)] private float settleAmplitude = 0.055f;
 
         private Transform marble;
