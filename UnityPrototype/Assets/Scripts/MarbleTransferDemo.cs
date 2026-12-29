@@ -4,37 +4,36 @@ using UnityEngine;
 namespace ColorSortArabic.Prototype
 {
     /// <summary>
-    /// First interactive vertical slice: tap the source tube, then the target tube.
-    /// The same marble transform is animated and re-parented after the move.
+    /// Repeatedly transfers the top marble from the source tube to the target tube.
+    /// This is still a sandbox interaction, not the final color-sorting rule set.
     /// </summary>
     public sealed class MarbleTransferDemo : MonoBehaviour
     {
         [SerializeField, Min(0.25f)] private float duration = 0.62f;
         [SerializeField, Min(0f)] private float arcHeight = 1.65f;
         [SerializeField, Min(0f)] private float settleAmplitude = 0.055f;
+        [SerializeField, Min(0.1f)] private float stackSpacing = 0.64f;
+        [SerializeField, Min(1)] private int tubeCapacity = 4;
 
-        private Transform marble;
         private Transform sourceTube;
         private Transform targetTube;
-        private Vector3 destination;
+        private Vector3 targetBottomPosition;
         private bool sourceSelected;
         private bool running;
-        private bool hasMoved;
         private Camera sceneCamera;
 
         public void Configure(Transform movingMarble, Transform source, Transform target,
             Vector3 targetPosition)
         {
-            marble = movingMarble;
             sourceTube = source;
             targetTube = target;
-            destination = targetPosition;
+            targetBottomPosition = targetPosition;
             sceneCamera = Camera.main;
         }
 
         private void Update()
         {
-            if (running || hasMoved || marble == null || sceneCamera == null)
+            if (running || sceneCamera == null || sourceTube == null || targetTube == null)
                 return;
 
             if (!Input.GetMouseButtonDown(0))
@@ -53,29 +52,32 @@ namespace ColorSortArabic.Prototype
 
             if (hitSource)
             {
-                sourceSelected = true;
+                sourceSelected = CountMarbles(sourceTube) > 0;
                 return;
             }
 
             if (hitTarget && sourceSelected)
             {
                 sourceSelected = false;
-                StartCoroutine(Transfer());
+                if (CountMarbles(sourceTube) > 0 && CountMarbles(targetTube) < tubeCapacity)
+                    StartCoroutine(TransferTopMarble());
                 return;
             }
 
             sourceSelected = false;
         }
 
-        private IEnumerator Transfer()
+        private IEnumerator TransferTopMarble()
         {
-            if (running || marble == null || targetTube == null)
+            Transform marble = FindTopMarble(sourceTube);
+            if (marble == null)
                 yield break;
 
             running = true;
+            int targetCount = CountMarbles(targetTube);
+            Vector3 destination = targetBottomPosition + Vector3.up * (targetCount * stackSpacing);
             Vector3 p0 = marble.position;
-            Vector3 p2 = destination;
-            Vector3 p1 = (p0 + p2) * 0.5f + Vector3.up * arcHeight;
+            Vector3 p1 = (p0 + destination) * 0.5f + Vector3.up * arcHeight;
 
             float elapsed = 0f;
             while (elapsed < duration)
@@ -88,18 +90,19 @@ namespace ColorSortArabic.Prototype
                 // Quadratic Bezier with eased progress for a smooth lift and landing.
                 marble.position = inverse * inverse * p0 +
                                   2f * inverse * eased * p1 +
-                                  eased * eased * p2;
+                                  eased * eased * destination;
                 yield return null;
             }
 
             marble.position = destination;
             marble.SetParent(targetTube, true);
 
+            const float settleDuration = 0.22f;
             float settleTime = 0f;
-            while (settleTime < 0.22f)
+            while (settleTime < settleDuration)
             {
                 settleTime += Time.deltaTime;
-                float t = Mathf.Clamp01(settleTime / 0.22f);
+                float t = Mathf.Clamp01(settleTime / settleDuration);
                 float offset = Mathf.Sin(t * Mathf.PI * 3f) *
                                Mathf.Exp(-5.5f * t) * settleAmplitude;
                 marble.position = destination + Vector3.up * offset;
@@ -107,8 +110,35 @@ namespace ColorSortArabic.Prototype
             }
 
             marble.position = destination;
-            hasMoved = true;
             running = false;
+        }
+
+        private static int CountMarbles(Transform tube)
+        {
+            int count = 0;
+            for (int i = 0; i < tube.childCount; i++)
+            {
+                if (IsMarble(tube.GetChild(i)))
+                    count++;
+            }
+            return count;
+        }
+
+        private static Transform FindTopMarble(Transform tube)
+        {
+            Transform top = null;
+            for (int i = 0; i < tube.childCount; i++)
+            {
+                Transform child = tube.GetChild(i);
+                if (IsMarble(child) && (top == null || child.position.y > top.position.y))
+                    top = child;
+            }
+            return top;
+        }
+
+        private static bool IsMarble(Transform candidate)
+        {
+            return candidate != null && candidate.name.StartsWith("Marble ");
         }
 
         private void OnGUI()
@@ -116,11 +146,15 @@ namespace ColorSortArabic.Prototype
             if (running)
                 return;
 
-            string message = hasMoved
-                ? "Transfer complete"
+            int sourceCount = sourceTube == null ? 0 : CountMarbles(sourceTube);
+            int targetCount = targetTube == null ? 0 : CountMarbles(targetTube);
+            string message = sourceCount == 0
+                ? "All marbles transferred"
                 : sourceSelected
-                    ? "Now tap the empty tube"
-                    : "Tap the tube with marbles, then tap the empty tube";
+                    ? targetCount >= tubeCapacity
+                        ? "Target tube is full"
+                        : "Now tap the target tube"
+                    : "Tap the tube with marbles, then tap the target tube";
 
             var style = new GUIStyle(GUI.skin.label)
             {
