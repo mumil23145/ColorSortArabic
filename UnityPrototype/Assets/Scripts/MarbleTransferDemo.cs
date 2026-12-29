@@ -395,7 +395,7 @@ namespace ColorSortArabic.Prototype
                 panelWidth - 24f * scale, 55f * scale), statusMessage, statusTextStyle);
             GUI.Label(new Rect(panelX + 12f * scale, panelY + 61f * scale,
                 panelWidth - 24f * scale, 30f * scale),
-                "MOVES  " + moveHistory.Count, movesTextStyle);
+                "LEVEL " + (currentLevel + 1) + " / " + levelLayouts.Length + "    MOVES  " + moveHistory.Count, movesTextStyle);
 
             float buttonGap = 8f * scale;
             float buttonWidth = (panelWidth - buttonGap * 2f) / 3f;
