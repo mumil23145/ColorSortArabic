@@ -25,6 +25,10 @@ namespace ColorSortArabic.Prototype
         {
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 0;
+            QualitySettings.antiAliasing = 4;
+            QualitySettings.shadowResolution = ShadowResolution.Medium;
+            QualitySettings.shadowDistance = 18f;
+            QualitySettings.anisotropicFiltering = AnisotropicFiltering.Enable;
             Screen.orientation = ScreenOrientation.Portrait;
             BuildScene();
         }
@@ -42,6 +46,8 @@ namespace ColorSortArabic.Prototype
             camera.backgroundColor = new Color(0.035f, 0.045f, 0.075f);
             camera.orthographic = true;
             camera.orthographicSize = 5.4f;
+            camera.allowHDR = true;
+            camera.allowMSAA = true;
             camera.transform.position = new Vector3(0f, 0.2f, -12f);
             camera.transform.rotation = Quaternion.identity;
 
@@ -52,7 +58,17 @@ namespace ColorSortArabic.Prototype
             light.intensity = 1.35f;
             light.shadows = LightShadows.Soft;
             light.shadowStrength = 0.72f;
+            light.shadowBias = 0.045f;
+            light.shadowNormalBias = 0.35f;
             light.transform.rotation = Quaternion.Euler(38f, -28f, 0f);
+
+            var accentObject = new GameObject("Warm Stage Accent");
+            var accent = accentObject.AddComponent<Light>();
+            accent.type = LightType.Point;
+            accent.color = new Color(1f, 0.48f, 0.18f);
+            accent.intensity = 1.1f;
+            accent.range = 7.5f;
+            accent.transform.position = new Vector3(0f, -3.1f, -2.2f);
 
             var fillObject = new GameObject("Cool Fill Light");
             var fill = fillObject.AddComponent<Light>();
@@ -149,6 +165,15 @@ namespace ColorSortArabic.Prototype
             var renderer = shell.AddComponent<MeshRenderer>();
             filter.sharedMesh = CreateTubeMesh(tubeRadius, tubeRadius - 0.055f, tubeHeight, 56);
             renderer.sharedMaterial = MakeGlassMaterial();
+
+            var foot = new GameObject("Brushed Champagne Tube Foot");
+            foot.transform.SetParent(parent, false);
+            foot.transform.localPosition = new Vector3(0f, -tubeHeight * 0.5f + 0.035f, 0f);
+            var footFilter = foot.AddComponent<MeshFilter>();
+            var footRenderer = foot.AddComponent<MeshRenderer>();
+            footFilter.sharedMesh = CreateTorusMesh(tubeRadius - 0.015f, 0.045f, 56, 10);
+            footRenderer.sharedMaterial = MakeLitMaterial(
+                new Color(0.48f, 0.29f, 0.12f), 0.82f, 0.88f);
 
             var rim = new GameObject("Rolled Glass Rim");
             rim.transform.SetParent(parent, false);
@@ -265,6 +290,8 @@ namespace ColorSortArabic.Prototype
             texture.name = "Procedural Dark Walnut Grain";
             texture.wrapMode = TextureWrapMode.Repeat;
             texture.filterMode = FilterMode.Trilinear;
+            texture.anisoLevel = 4;
+            var pixels = new Color[width * height];
 
             for (int y = 0; y < height; y++)
             {
@@ -278,10 +305,10 @@ namespace ColorSortArabic.Prototype
                     float grain = Mathf.Clamp01(0.52f + wave * 0.12f + (fine - 0.5f) * 0.24f);
                     float knots = Mathf.PerlinNoise(u * 2.4f + 7.1f, v * 1.3f + 2.7f);
                     grain *= Mathf.Lerp(0.78f, 1.08f, knots);
-                    var pixel = new Color(0.105f, 0.043f, 0.027f) * grain;
-                    texture.SetPixel(x, y, pixel);
+                    pixels[y * width + x] = new Color(0.105f, 0.043f, 0.027f) * grain;
                 }
             }
+            texture.SetPixels(pixels);
             texture.Apply(true, true);
 
             var material = MakeLitMaterial(Color.white, 0.12f, 0.38f);
@@ -295,10 +322,14 @@ namespace ColorSortArabic.Prototype
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit") ??
                          Shader.Find("Standard");
+            if (shader == null)
+                throw new System.InvalidOperationException("No compatible lit shader was found for the prototype.");
             var material = new Material(shader);
             material.color = color;
             if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
             if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
+            if (material.HasProperty("_CoatMask")) material.SetFloat("_CoatMask", 0.28f);
+            if (material.HasProperty("_CoatSmoothness")) material.SetFloat("_CoatSmoothness", 0.92f);
             return material;
         }
 
@@ -306,9 +337,13 @@ namespace ColorSortArabic.Prototype
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit") ??
                          Shader.Find("Standard");
+            if (shader == null)
+                throw new System.InvalidOperationException("No compatible glass shader was found for the prototype.");
             var material = new Material(shader);
             material.name = "Mobile Glass - No Refraction";
             material.color = new Color(0.45f, 0.72f, 0.9f, 0.22f);
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.96f);
+            if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", 0.12f);
             if (material.HasProperty("_Surface")) material.SetFloat("_Surface", 1f);
             if (material.HasProperty("_Blend")) material.SetFloat("_Blend", 0f);
             if (material.HasProperty("_SrcBlend")) material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
