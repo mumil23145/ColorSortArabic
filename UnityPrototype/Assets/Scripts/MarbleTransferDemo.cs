@@ -332,14 +332,14 @@ namespace ColorSortArabic.Prototype
             float buttonWidth = (panelWidth - buttonGap) * 0.5f;
             float buttonHeight = 54f * scale;
             float buttonY = Screen.height - safeArea.yMin - 16f * scale - buttonHeight;
-            float previousGuiEnabled = GUI.enabled ? 1f : 0f;
+            bool previousGuiEnabled = GUI.enabled;
 
             GUI.enabled = moveHistory.Count > 0;
             if (GUI.Button(new Rect(panelX, buttonY, buttonWidth, buttonHeight),
                 "UNDO", actionButtonStyle))
                 StartCoroutine(UndoLastMove());
 
-            GUI.enabled = previousGuiEnabled > 0.5f;
+            GUI.enabled = previousGuiEnabled;
             if (GUI.Button(new Rect(panelX + buttonWidth + buttonGap, buttonY,
                 buttonWidth, buttonHeight), "RESTART", actionButtonStyle))
                 RestartBoard();
