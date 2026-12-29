@@ -16,12 +16,12 @@ Open the `UnityPrototype` folder as a separate Unity project. If the exact edito
 
 - Runtime-generated camera and warm/cool directional lighting.
 - Procedural stage, two open double-wall glass tube meshes with rolled torus rims and authored reflection streaks, plus four high-smoothness colored marbles.
-- The top marble in the source tube is moved into the empty target tube along a curved path, then given a short damped settling response.
-- The transfer uses one existing marble object; it does not create a duplicate visual marble.
+- Repeatedly move the top marble from the source tube into the target tube along a curved path, then give it a short damped settling response.
+- Each transfer reuses the existing marble object and stacks it at the next available target position; the demo reports when the source is empty or the target is full.
 
 ## Important limitations
 
-This is a first rendering/animation scaffold, not a finished game or validated APK. The initial glass uses a low-cost transparent material and does not implement physical refraction. The open tube and rolled rim are generated meshes and still need visual inspection for normals, transparency sorting, and proportions. The current interaction is a deliberately small one-move demonstration: tap the source tube, then tap the target tube. Full sorting rules, undo, move validation, and multiple moves are not implemented yet.
+This is a first rendering/animation scaffold, not a finished game or validated APK. The initial glass uses a low-cost transparent material and does not implement physical refraction. The open tube and rolled rim are generated meshes and still need visual inspection for normals, transparency sorting, and proportions. The current interaction supports repeated transfers between two fixed tubes, with top-marble selection and a target capacity check. It is still a transfer sandbox rather than a color-sorting game: color-match rules, undo, move history, level completion logic, and multiple playable levels are not implemented yet.
 
 The first Unity Editor check should be followed by Android device profiling. Do not infer 60 FPS from Editor playback.
 
@@ -33,6 +33,6 @@ The repository workflow `.github/workflows/unity-prototype-static.yml` validates
 
 1. Create a dedicated URP asset and configure the Forward renderer.
 2. Inspect and tune the generated open glass mesh and rolled rim in the Unity Editor.
-3. Expand the current one-move tap interaction into validated stack-based tube-to-tube moves and explicit game-state transitions.
+3. Add color-match move validation, undo, move history, and explicit game-state transitions on top of the repeated-transfer interaction.
 4. Add a comparison scene for low-cost glass versus a more expensive refraction treatment.
 5. Profile CPU/GPU frame time, memory, thermal behavior, and APK size on the target Android device.
