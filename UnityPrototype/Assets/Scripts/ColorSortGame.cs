@@ -200,7 +200,7 @@ namespace ColorSortArabic.Runtime
             GUI.Label(new Rect(margin+8,top+5,width-16,54f*scale),message,labelStyle);
             GUI.Label(new Rect(margin+8,top+59*scale,width-16,38*scale),
                 "المستوى "+(board.LevelIndex+1)+"    الحركات "+board.MoveCount,labelStyle);
-            float bw=(width-gap*2)/3, y=Screen.safeArea.yMin+14*scale;
+            float bw=(width-gap*2)/3, y=Screen.height-Screen.safeArea.yMin-height-14*scale;
             GUI.enabled=board.CanUndo&&!animating;
             if(GUI.Button(new Rect(margin,y,bw,height),"تراجع",buttonStyle)&&board.Undo())
             { selected=-1; message="تم التراجع عن النقلة"; RefreshMarbles(); }
