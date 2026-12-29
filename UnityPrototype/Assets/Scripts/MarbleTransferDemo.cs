@@ -19,6 +19,7 @@ namespace ColorSortArabic.Prototype
         private Vector3 destination;
         private bool sourceSelected;
         private bool running;
+        private bool hasMoved;
         private Camera sceneCamera;
 
         public void Configure(Transform movingMarble, Transform source, Transform target,
@@ -33,7 +34,7 @@ namespace ColorSortArabic.Prototype
 
         private void Update()
         {
-            if (running || marble == null || sceneCamera == null)
+            if (running || hasMoved || marble == null || sceneCamera == null)
                 return;
 
             if (!Input.GetMouseButtonDown(0))
@@ -106,6 +107,7 @@ namespace ColorSortArabic.Prototype
             }
 
             marble.position = destination;
+            hasMoved = true;
             running = false;
         }
 
@@ -114,9 +116,11 @@ namespace ColorSortArabic.Prototype
             if (running)
                 return;
 
-            string message = sourceSelected
-                ? "Now tap the empty tube"
-                : "Tap the tube with marbles, then tap the empty tube";
+            string message = hasMoved
+                ? "Transfer complete"
+                : sourceSelected
+                    ? "Now tap the empty tube"
+                    : "Tap the tube with marbles, then tap the empty tube";
 
             var style = new GUIStyle(GUI.skin.label)
             {
