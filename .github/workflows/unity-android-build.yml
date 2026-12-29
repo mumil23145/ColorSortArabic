@@ -36,7 +36,7 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           projectPath: UnityPrototype
-          unityVersion: 6000.0.32f1
+          unityVersion: 6000.0.85f2
           targetPlatform: Android
           buildMethod: ColorSortArabic.Editor.AndroidBuild.Build
           allowDirtyBuild: true
