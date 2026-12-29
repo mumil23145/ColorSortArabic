@@ -1,17 +1,19 @@
 #if UNITY_EDITOR
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 namespace ColorSortArabic.Editor
 {
     public static class AndroidBuild
     {
+        [MenuItem("Color Sort/Build Android APK")]
         public static void Build()
         {
             PrototypeSceneSetup.EnsureForBuild();
             EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android,BuildTarget.Android);
             PlayerSettings.companyName="ColorSortArabic"; PlayerSettings.productName="فرز الألوان";
-            PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android,"com.colorsortarabic.game");
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,"com.colorsortarabic.game");
             PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
             PlayerSettings.defaultInterfaceOrientation=UIOrientation.Portrait;
             Directory.CreateDirectory("build/Android");
