@@ -88,7 +88,7 @@ class SortView(ctx:Context):View(ctx){
    val by=rect.bottom-10-r-j*(r*2+2)
    // Sphere shadow, rich radial color, specular highlight and tiny sparkle.
    p.color=0x66000000;c.drawCircle(x+1.5f,by+2.5f,r,p)
-   p.shader=RadialGradient(x-r*.38f,by-r*.48f,r*1.7f,intArrayOf(0xfffff5df.toInt(),Color.luminance(palette[col]).let{palette[col]},0xff32151e.toInt()),floatArrayOf(0f,.48f,1f),Shader.TileMode.CLAMP)
+   p.shader=RadialGradient(x-r*.38f,by-r*.48f,r*1.7f,intArrayOf(0xfffff5df.toInt(),palette[col],0xff32151e.toInt()),floatArrayOf(0f,.48f,1f),Shader.TileMode.CLAMP)
    c.drawCircle(x,by,r,p);p.shader=null
    p.color=0xbaffffff.toInt();c.drawOval(x-r*.57f,by-r*.72f,x-r*.18f,by-r*.43f,p)
    p.color=0x66ffffff;c.drawCircle(x+r*.48f,by+r*.42f,max(1.5f,r*.09f),p)
