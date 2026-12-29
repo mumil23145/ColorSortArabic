@@ -1,0 +1,137 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace ColorSortArabic.Prototype
+{
+    /// <summary>
+    /// Creates a tiny, deterministic vertical slice at runtime so the prototype
+    /// can be inspected without depending on binary scene or model assets.
+    /// </summary>
+    public sealed class PrototypeBootstrap : MonoBehaviour
+    {
+        [Header("Scene")]
+        [SerializeField] private int marbleCount = 4;
+        [SerializeField] private float tubeHeight = 3.6f;
+        [SerializeField] private float tubeRadius = 0.72f;
+
+        private void Start()
+        {
+            Application.targetFrameRate = 60;
+            QualitySettings.vSyncCount = 0;
+            Screen.orientation = ScreenOrientation.Portrait;
+            BuildScene();
+        }
+
+        private void BuildScene()
+        {
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.27f, 0.30f, 0.36f);
+            RenderSettings.fog = false;
+
+            var cameraObject = new GameObject("Prototype Camera");
+            var camera = cameraObject.AddComponent<Camera>();
+            camera.tag = "MainCamera";
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.035f, 0.045f, 0.075f);
+            camera.orthographic = true;
+            camera.orthographicSize = 5.4f;
+            camera.transform.position = new Vector3(0f, 0.2f, -12f);
+            camera.transform.rotation = Quaternion.identity;
+
+            var lightObject = new GameObject("Warm Key Light");
+            var light = lightObject.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.color = new Color(1f, 0.79f, 0.55f);
+            light.intensity = 1.35f;
+            light.transform.rotation = Quaternion.Euler(38f, -28f, 0f);
+
+            var fillObject = new GameObject("Cool Fill Light");
+            var fill = fillObject.AddComponent<Light>();
+            fill.type = LightType.Directional;
+            fill.color = new Color(0.35f, 0.55f, 1f);
+            fill.intensity = 0.35f;
+            fill.transform.rotation = Quaternion.Euler(18f, 145f, 0f);
+
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.name = "Dark Walnut Stage";
+            floor.transform.position = new Vector3(0f, -2.65f, 0.3f);
+            floor.transform.localScale = new Vector3(12f, 0.25f, 3f);
+            floor.GetComponent<Renderer>().material = MakeLitMaterial(
+                new Color(0.16f, 0.065f, 0.045f), 0.18f, 0.32f);
+
+            var tubeRoot = new GameObject("Glass Tube");
+            tubeRoot.transform.position = new Vector3(0f, -0.2f, 0f);
+            BuildTube(tubeRoot.transform);
+
+            var palette = new[]
+            {
+                new Color(0.42f, 0.12f, 0.92f),
+                new Color(0.08f, 0.48f, 1f),
+                new Color(1f, 0.62f, 0.06f),
+                new Color(0.95f, 0.12f, 0.10f)
+            };
+
+            for (int i = 0; i < marbleCount; i++)
+            {
+                var marble = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                marble.name = $"Marble {i + 1}";
+                marble.transform.position = new Vector3(0f, -1.55f + i * 0.72f, -0.12f);
+                marble.transform.localScale = Vector3.one * 0.64f;
+                marble.GetComponent<Renderer>().material =
+                    MakeLitMaterial(palette[i % palette.Length], 0.72f, 0.88f);
+            }
+
+            var mover = gameObject.AddComponent<MarbleTransferDemo>();
+            mover.Configure(new Vector3(-3.1f, -1.35f, -0.12f),
+                new Vector3(3.1f, -1.35f, -0.12f));
+        }
+
+        private void BuildTube(Transform parent)
+        {
+            // Low-cost transparent shell: open top, side wall, base and rim.
+            // Refraction is intentionally omitted in this first mobile pass.
+            var shell = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            shell.name = "Transparent Glass Shell";
+            shell.transform.SetParent(parent, false);
+            shell.transform.localPosition = Vector3.zero;
+            shell.transform.localScale = new Vector3(tubeRadius * 2f, tubeHeight * 0.5f, tubeRadius * 2f);
+            var renderer = shell.GetComponent<Renderer>();
+            renderer.material = MakeGlassMaterial();
+
+            var rim = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            rim.name = "Glass Rim";
+            rim.transform.SetParent(parent, false);
+            rim.transform.localPosition = new Vector3(0f, tubeHeight * 0.5f, 0f);
+            rim.transform.localScale = new Vector3(tubeRadius * 2.08f, 0.055f, tubeRadius * 2.08f);
+            rim.GetComponent<Renderer>().material = MakeLitMaterial(
+                new Color(0.62f, 0.78f, 0.9f), 0.82f, 0.9f);
+        }
+
+        private static Material MakeLitMaterial(Color color, float metallic, float smoothness)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ??
+                         Shader.Find("Standard");
+            var material = new Material(shader);
+            material.color = color;
+            if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
+            return material;
+        }
+
+        private static Material MakeGlassMaterial()
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ??
+                         Shader.Find("Standard");
+            var material = new Material(shader);
+            material.name = "Mobile Glass - No Refraction";
+            material.color = new Color(0.45f, 0.72f, 0.9f, 0.22f);
+            if (material.HasProperty("_Surface")) material.SetFloat("_Surface", 1f);
+            if (material.HasProperty("_Blend")) material.SetFloat("_Blend", 0f);
+            if (material.HasProperty("_SrcBlend")) material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if (material.HasProperty("_DstBlend")) material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            if (material.HasProperty("_ZWrite")) material.SetFloat("_ZWrite", 0f);
+            material.renderQueue = (int)RenderQueue.Transparent;
+            return material;
+        }
+    }
+}
