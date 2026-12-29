@@ -14,9 +14,10 @@ namespace ColorSortArabic.Prototype
 
         private Transform[] tubes;
         private int tubeCapacity = 4;
-        private int selectedSource = -1;
+        private int SetSelectedSource(-1);
         private bool running;
         private Camera sceneCamera;
+        private GameObject[] selectionHighlights;
         private string statusMessage = "Tap a tube, then choose a matching or empty tube";
         private readonly Stack<MoveRecord> moveHistory = new Stack<MoveRecord>();
         private readonly List<InitialMarbleState> initialState = new List<InitialMarbleState>();
@@ -35,11 +36,13 @@ namespace ColorSortArabic.Prototype
             public Vector3 sourceLocalPosition;
         }
 
-        public void Configure(Transform[] boardTubes, int capacity)
+        public void Configure(Transform[] boardTubes, int capacity, GameObject[] highlights)
         {
             tubes = boardTubes;
             tubeCapacity = Mathf.Max(1, capacity);
             sceneCamera = Camera.main;
+            selectionHighlights = highlights;
+            SetSelectedSource(-1);
             initialState.Clear();
             if (tubes == null) return;
             foreach (Transform tube in tubes)
@@ -86,7 +89,7 @@ namespace ColorSortArabic.Prototype
                     statusMessage = "This tube is empty";
                     return;
                 }
-                selectedSource = tappedIndex;
+                SetSelectedSource(tappedIndex);
                 statusMessage = "Now choose a matching-color or empty tube";
                 return;
             }
@@ -122,6 +125,15 @@ namespace ColorSortArabic.Prototype
                 selectedSource = -1;
                 StartCoroutine(TransferTopMarble(source, target, moving));
             }
+        }
+
+        private void SetSelectedSource(int index)
+        {
+            selectedSource = index;
+            if (selectionHighlights == null) return;
+            for (int i = 0; i < selectionHighlights.Length; i++)
+                if (selectionHighlights[i] != null)
+                    selectionHighlights[i].SetActive(i == index);
         }
 
         private int FindTubeIndex(Transform tapped)
