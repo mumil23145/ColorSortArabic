@@ -49,6 +49,8 @@ jobs:
           assert "CreateTubeMesh" in bootstrap and "CreateTorusMesh" in bootstrap
           assert "RuntimeInitializeOnLoadMethod" in bootstrap
           assert "CreateGlassHighlight" in bootstrap
+          assert "MakeWalnutMaterial" in bootstrap
+          assert "Procedural Dark Walnut Grain" in bootstrap
           assert "IEnumerator Transfer" in animation
           assert "Input.GetMouseButtonDown" in animation
           assert "SetParent(targetTube, true)" in animation
