@@ -70,6 +70,8 @@ jobs:
           assert "Mathf.Sin(Time.time * 3.2f)" in animation
           assert "flightStretch" in animation
           assert "impactScale" in animation
+          assert "Undo mirrors the forward-flight stretch" in animation
+          assert "marble.localScale = originalScale;" in animation
           assert "marble.localScale = originalScale;" in animation
           assert "private int selectedSource = -1;" in animation
           assert animation.count("selectedSource = -1;") == 1, "Selection resets must go through SetSelectedSource"
