@@ -339,25 +339,37 @@ namespace ColorSortArabic.Prototype
 
         private static Material MakeGlassMaterial()
         {
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ??
-                         Shader.Find("Standard");
+            var shader = Shader.Find("ColorSortArabic/Mobile Refractive Glass");
+            if (shader != null)
+            {
+                var refractiveGlass = new Material(shader);
+                refractiveGlass.name = "Optical Glass - Mobile Screen Refraction";
+                refractiveGlass.SetColor("_Tint", new Color(0.68f, 0.83f, 0.94f, 0.38f));
+                refractiveGlass.SetColor("_RimColor", new Color(0.68f, 0.9f, 1f, 1f));
+                refractiveGlass.SetFloat("_RefractionStrength", 0.012f);
+                refractiveGlass.SetFloat("_RimStrength", 0.72f);
+                return refractiveGlass;
+            }
+
+            // Keep the prototype visible if a non-URP editor opens it before importing the custom shader.
+            shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             if (shader == null)
                 throw new System.InvalidOperationException("No compatible glass shader was found for the prototype.");
-            var material = new Material(shader);
-            material.name = "Mobile Glass - No Refraction";
-            material.color = new Color(0.45f, 0.72f, 0.9f, 0.22f);
-            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.96f);
-            if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", 0.12f);
-            if (material.HasProperty("_Surface")) material.SetFloat("_Surface", 1f);
-            if (material.HasProperty("_Blend")) material.SetFloat("_Blend", 0f);
-            if (material.HasProperty("_SrcBlend")) material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            if (material.HasProperty("_DstBlend")) material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            if (material.HasProperty("_ZWrite")) material.SetFloat("_ZWrite", 0f);
-            if (material.HasProperty("_Cull")) material.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off);
-            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            material.SetOverrideTag("RenderType", "Transparent");
-            material.renderQueue = (int)RenderQueue.Transparent;
-            return material;
+            var fallback = new Material(shader);
+            fallback.name = "Mobile Glass - Fallback";
+            fallback.color = new Color(0.45f, 0.72f, 0.9f, 0.22f);
+            if (fallback.HasProperty("_Smoothness")) fallback.SetFloat("_Smoothness", 0.96f);
+            if (fallback.HasProperty("_Metallic")) fallback.SetFloat("_Metallic", 0.12f);
+            if (fallback.HasProperty("_Surface")) fallback.SetFloat("_Surface", 1f);
+            if (fallback.HasProperty("_Blend")) fallback.SetFloat("_Blend", 0f);
+            if (fallback.HasProperty("_SrcBlend")) fallback.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if (fallback.HasProperty("_DstBlend")) fallback.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            if (fallback.HasProperty("_ZWrite")) fallback.SetFloat("_ZWrite", 0f);
+            if (fallback.HasProperty("_Cull")) fallback.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off);
+            fallback.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            fallback.SetOverrideTag("RenderType", "Transparent");
+            fallback.renderQueue = (int)RenderQueue.Transparent;
+            return fallback;
         }
     }
 }
