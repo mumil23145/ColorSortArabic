@@ -76,6 +76,7 @@ namespace ColorSortArabic.Prototype
             AnimateSelectionHighlight();
             if (running || sceneCamera == null || tubes == null) return;
             if (!Input.GetMouseButtonDown(0)) return;
+            if (IsPointerOverHud(Input.mousePosition)) return;
 
             Ray ray = sceneCamera.ScreenPointToRay(Input.mousePosition);
             if (!Physics.Raycast(ray, out RaycastHit hit, 100f))
@@ -135,6 +136,18 @@ namespace ColorSortArabic.Prototype
                 SetSelectedSource(-1);
                 StartCoroutine(TransferTopMarble(source, target, moving));
             }
+        }
+
+        private bool IsPointerOverHud(Vector2 screenPosition)
+        {
+            Rect safeArea = Screen.safeArea;
+            float scale = Mathf.Clamp(safeArea.width / 420f, 0.82f, 1.35f);
+            float topInset = Screen.height - safeArea.yMax;
+            float topPanelBottom = safeArea.yMax - (topInset + 116f * scale);
+            float topPanelTop = safeArea.yMax - (topInset + 12f * scale);
+            float bottomControlsTop = safeArea.yMin + 70f * scale;
+            return (screenPosition.y >= topPanelBottom && screenPosition.y <= topPanelTop) ||
+                   screenPosition.y <= bottomControlsTop;
         }
 
         private void AnimateSelectionHighlight()
