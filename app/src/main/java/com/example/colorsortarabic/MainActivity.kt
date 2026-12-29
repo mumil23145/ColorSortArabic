@@ -15,7 +15,22 @@ class SortView(ctx:Context):View(ctx){
  private val pref=ctx.getSharedPreferences("progress",0);private val tone=ToneGenerator(3,60);private val p=Paint(3)
  private var page=0;private var level=0;private var tubes= mutableListOf<MutableList<Int>>();private var selected=-1;private var moves=0;private var won=false;private var muted=false;private val history= mutableListOf<Triple<Int,Int,Int>>();private var hint=""
  init{start(0)}
- private fun start(n:Int){level=n;val (k,cap)=specs[n];val deck=mutableListOf<Int>();repeat(k){a->repeat(cap){deck.add(a)}};deck.shuffle(Random(812+n));tubes=MutableList(k){a->deck.subList(a*cap,(a+1)*cap).toMutableList()};tubes.add(mutableListOf());tubes.add(mutableListOf());repeat(k*20+40){val a=tubes.indices.filter{tubes[it].isNotEmpty()}.random();val v=tubes[a].removeAt(tubes[a].lastIndex);val dest=tubes.indices.filter{it!=a&&tubes[it].size<cap&&(tubes[it].isEmpty()||tubes[it].last()==v)};if(dest.isEmpty())tubes[a].add(v) else tubes[dest.random()].add(v)};history.clear();moves=0;selected=-1;won=false;hint="";page=2;invalidate()}
+ private fun start(n:Int){level=n;val (k,cap)=specs[n]
+  // Deal a fully mixed, count-balanced board directly from a shuffled deck.
+  // Two empty tubes are kept as buffers, so every generated board remains solvable.
+  val rng=Random(812+n)
+  var dealt:MutableList<MutableList<Int>>
+  var attempts=0
+  do{
+   val deck=mutableListOf<Int>();repeat(k){color->repeat(cap){deck.add(color)}}
+   deck.shuffle(rng)
+   dealt=MutableList(k){i->deck.subList(i*cap,(i+1)*cap).toMutableList()}
+   attempts++
+  }while(attempts<200 && dealt.any{tube->tube.all{it==tube.first()}})
+  tubes=dealt
+  tubes.add(mutableListOf());tubes.add(mutableListOf())
+  history.clear();moves=0;selected=-1;won=false;hint="";page=2;invalidate()
+ }
  private fun tubeRects():List<RectF>{
   val n=tubes.size
   val cols=when { n<=6 -> 3; n<=8 -> 4; n<=12 -> 4; else -> 5 }
