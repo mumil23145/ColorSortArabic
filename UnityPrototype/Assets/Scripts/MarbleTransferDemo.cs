@@ -162,6 +162,7 @@ namespace ColorSortArabic.Prototype
             int targetCount = CountMarbles(target);
             Vector3 destination = target.position + new Vector3(0f, -1.34f + targetCount * stackSpacing, -0.12f);
             Vector3 sourceLocalPosition = marble.localPosition;
+            Vector3 originalScale = marble.localScale;
             Vector3 p0 = marble.position;
             Vector3 p1 = (p0 + destination) * 0.5f + Vector3.up * arcHeight;
             float elapsed = 0f;
@@ -172,6 +173,13 @@ namespace ColorSortArabic.Prototype
                 float eased = t * t * (3f - 2f * t);
                 float inverse = 1f - eased;
                 marble.position = inverse * inverse * p0 + 2f * inverse * eased * p1 + eased * eased * destination;
+
+                // A restrained stretch during flight gives the marble a softer, less mechanical motion.
+                float flightStretch = Mathf.Sin(t * Mathf.PI);
+                marble.localScale = new Vector3(
+                    originalScale.x * (1f - 0.035f * flightStretch),
+                    originalScale.y * (1f + 0.045f * flightStretch),
+                    originalScale.z * (1f - 0.035f * flightStretch));
                 yield return null;
             }
 
@@ -183,11 +191,15 @@ namespace ColorSortArabic.Prototype
             {
                 settleTime += Time.deltaTime;
                 float t = Mathf.Clamp01(settleTime / settleDuration);
-                float offset = Mathf.Sin(t * Mathf.PI * 3f) * Mathf.Exp(-5.5f * t) * settleAmplitude;
+                float decay = Mathf.Exp(-5.5f * t);
+                float offset = Mathf.Sin(t * Mathf.PI * 3f) * decay * settleAmplitude;
+                float impactScale = 1f + Mathf.Sin(t * Mathf.PI * 3f) * decay * 0.035f;
                 marble.position = destination + Vector3.up * offset;
+                marble.localScale = originalScale * impactScale;
                 yield return null;
             }
             marble.position = destination;
+            marble.localScale = originalScale;
             running = false;
             statusMessage = IsBoardSolved() ? "Excellent! All colors are sorted" : "Move the top marble to a matching or empty tube";
         }
