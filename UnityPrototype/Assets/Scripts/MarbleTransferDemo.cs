@@ -21,6 +21,15 @@ namespace ColorSortArabic.Prototype
         private string statusMessage = "Tap a tube, then choose a matching or empty tube";
         private readonly Stack<MoveRecord> moveHistory = new Stack<MoveRecord>();
         private readonly List<InitialMarbleState> initialState = new List<InitialMarbleState>();
+        private GUIStyle statusPanelStyle;
+        private GUIStyle statusTextStyle;
+        private GUIStyle movesTextStyle;
+        private GUIStyle actionButtonStyle;
+        private Texture2D panelTexture;
+        private Texture2D buttonTexture;
+        private Texture2D buttonHoverTexture;
+        private Texture2D buttonActiveTexture;
+        private Texture2D buttonDisabledTexture;
 
         private sealed class InitialMarbleState
         {
@@ -300,25 +309,112 @@ namespace ColorSortArabic.Prototype
         private void OnGUI()
         {
             if (running) return;
-            var style = new GUIStyle(GUI.skin.label)
+            EnsureUiStyles();
+
+            Rect safeArea = Screen.safeArea;
+            float safeTop = Screen.height - safeArea.yMax;
+            float horizontalPadding = Mathf.Clamp(safeArea.width * 0.035f, 12f, 24f);
+            float panelWidth = Mathf.Max(0f, safeArea.width - horizontalPadding * 2f);
+            float scale = Mathf.Clamp(safeArea.width / 420f, 0.82f, 1.35f);
+            float panelHeight = 104f * scale;
+            float panelX = safeArea.xMin + horizontalPadding;
+            float panelY = safeTop + 12f * scale;
+
+            GUI.Box(new Rect(panelX, panelY, panelWidth, panelHeight),
+                GUIContent.none, statusPanelStyle);
+            GUI.Label(new Rect(panelX + 12f * scale, panelY + 7f * scale,
+                panelWidth - 24f * scale, 55f * scale), statusMessage, statusTextStyle);
+            GUI.Label(new Rect(panelX + 12f * scale, panelY + 61f * scale,
+                panelWidth - 24f * scale, 30f * scale),
+                "MOVES  " + moveHistory.Count, movesTextStyle);
+
+            float buttonGap = 12f * scale;
+            float buttonWidth = (panelWidth - buttonGap) * 0.5f;
+            float buttonHeight = 54f * scale;
+            float buttonY = safeArea.yMin + 16f * scale;
+            float previousGuiEnabled = GUI.enabled ? 1f : 0f;
+
+            GUI.enabled = moveHistory.Count > 0;
+            if (GUI.Button(new Rect(panelX, buttonY, buttonWidth, buttonHeight),
+                "UNDO", actionButtonStyle))
+                StartCoroutine(UndoLastMove());
+
+            GUI.enabled = previousGuiEnabled > 0.5f;
+            if (GUI.Button(new Rect(panelX + buttonWidth + buttonGap, buttonY,
+                buttonWidth, buttonHeight), "RESTART", actionButtonStyle))
+                RestartBoard();
+        }
+
+        private void EnsureUiStyles()
+        {
+            if (statusPanelStyle != null) return;
+
+            panelTexture = CreateUiTexture(new Color(0.025f, 0.035f, 0.055f, 0.88f));
+            buttonTexture = CreateUiTexture(new Color(0.55f, 0.34f, 0.12f, 0.96f));
+            buttonHoverTexture = CreateUiTexture(new Color(0.72f, 0.48f, 0.19f, 1f));
+            buttonActiveTexture = CreateUiTexture(new Color(0.38f, 0.23f, 0.09f, 1f));
+            buttonDisabledTexture = CreateUiTexture(new Color(0.20f, 0.19f, 0.17f, 0.75f));
+
+            statusPanelStyle = new GUIStyle(GUI.skin.box);
+            statusPanelStyle.normal.background = panelTexture;
+            statusPanelStyle.border = new RectOffset(14, 14, 14, 14);
+
+            statusTextStyle = new GUIStyle(GUI.skin.label)
             {
                 alignment = TextAnchor.MiddleCenter,
-                fontSize = Mathf.Max(14, Screen.width / 34),
+                fontSize = Mathf.Clamp(Screen.width / 30, 15, 24),
                 fontStyle = FontStyle.Bold,
                 wordWrap = true
             };
-            style.normal.textColor = Color.white;
-            GUI.Label(new Rect(12f, 18f, Screen.width - 24f, 62f), statusMessage, style);
-            GUI.Label(new Rect(12f, 78f, Screen.width - 24f, 34f),
-                "MOVES: " + moveHistory.Count, style);
-            GUI.enabled = moveHistory.Count > 0;
-            if (GUI.Button(new Rect(Screen.width * 0.12f, Screen.height - 76f,
-                Screen.width * 0.34f, 52f), "UNDO"))
-                StartCoroutine(UndoLastMove());
-            GUI.enabled = true;
-            if (GUI.Button(new Rect(Screen.width * 0.54f, Screen.height - 76f,
-                Screen.width * 0.34f, 52f), "RESTART"))
-                RestartBoard();
+            statusTextStyle.normal.textColor = new Color(0.96f, 0.94f, 0.88f);
+
+            movesTextStyle = new GUIStyle(statusTextStyle)
+            {
+                fontSize = Mathf.Clamp(Screen.width / 38, 13, 19),
+                alignment = TextAnchor.MiddleCenter
+            };
+            movesTextStyle.normal.textColor = new Color(1f, 0.76f, 0.38f);
+
+            actionButtonStyle = new GUIStyle(GUI.skin.button)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = Mathf.Clamp(Screen.width / 27, 16, 23),
+                fontStyle = FontStyle.Bold,
+                border = new RectOffset(12, 12, 12, 12),
+                padding = new RectOffset(10, 10, 8, 8)
+            };
+            actionButtonStyle.normal.background = buttonTexture;
+            actionButtonStyle.hover.background = buttonHoverTexture;
+            actionButtonStyle.active.background = buttonActiveTexture;
+            actionButtonStyle.focused.background = buttonTexture;
+            actionButtonStyle.disabled.background = buttonDisabledTexture;
+            actionButtonStyle.normal.textColor = new Color(1f, 0.91f, 0.72f);
+            actionButtonStyle.hover.textColor = Color.white;
+            actionButtonStyle.active.textColor = Color.white;
+            actionButtonStyle.disabled.textColor = new Color(0.62f, 0.59f, 0.54f);
+        }
+
+        private static Texture2D CreateUiTexture(Color color)
+        {
+            var texture = new Texture2D(1, 1, TextureFormat.RGBA32, false)
+            {
+                name = "ColorSort UI Solid Texture",
+                hideFlags = HideFlags.HideAndDontSave,
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            texture.SetPixel(0, 0, color);
+            texture.Apply();
+            return texture;
+        }
+
+        private void OnDestroy()
+        {
+            if (panelTexture != null) Destroy(panelTexture);
+            if (buttonTexture != null) Destroy(buttonTexture);
+            if (buttonHoverTexture != null) Destroy(buttonHoverTexture);
+            if (buttonActiveTexture != null) Destroy(buttonActiveTexture);
+            if (buttonDisabledTexture != null) Destroy(buttonDisabledTexture);
         }
     }
 }
