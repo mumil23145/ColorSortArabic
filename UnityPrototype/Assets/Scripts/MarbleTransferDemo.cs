@@ -16,6 +16,7 @@ namespace ColorSortArabic.Prototype
         private int tubeCapacity = 4;
         private int selectedSource = -1;
         private bool running;
+        private bool boardSolved;
         private Camera sceneCamera;
         private GameObject[] selectionHighlights;
         private string statusMessage = "Tap a tube, then choose a matching or empty tube";
@@ -52,6 +53,7 @@ namespace ColorSortArabic.Prototype
             sceneCamera = Camera.main;
             selectionHighlights = highlights;
             SetSelectedSource(-1);
+            boardSolved = false;
             initialState.Clear();
             if (tubes == null) return;
             foreach (Transform tube in tubes)
@@ -74,7 +76,7 @@ namespace ColorSortArabic.Prototype
         private void Update()
         {
             AnimateSelectionHighlight();
-            if (running || sceneCamera == null || tubes == null) return;
+            if (running || boardSolved || sceneCamera == null || tubes == null) return;
             if (!Input.GetMouseButtonDown(0)) return;
             if (IsPointerOverHud(Input.mousePosition)) return;
 
@@ -222,7 +224,8 @@ namespace ColorSortArabic.Prototype
             marble.position = destination;
             marble.localScale = originalScale;
             running = false;
-            statusMessage = IsBoardSolved() ? "Excellent! All colors are sorted" : "Move the top marble to a matching or empty tube";
+            boardSolved = IsBoardSolved();
+            statusMessage = boardSolved ? "Excellent! All colors are sorted" : "Move the top marble to a matching or empty tube";
         }
 
         private IEnumerator UndoLastMove()
@@ -248,7 +251,8 @@ namespace ColorSortArabic.Prototype
             marble.SetParent(record.source, true);
             marble.localPosition = record.sourceLocalPosition;
             running = false;
-            statusMessage = IsBoardSolved() ? "All colors are sorted" : "Last move undone";
+            boardSolved = IsBoardSolved();
+            statusMessage = boardSolved ? "All colors are sorted" : "Last move undone";
         }
 
         private bool IsBoardSolved()
@@ -314,6 +318,7 @@ namespace ColorSortArabic.Prototype
                 state.marble.localPosition = state.localPosition;
             }
             moveHistory.Clear();
+            boardSolved = false;
             SetSelectedSource(-1);
             statusMessage = "Board restarted - sort all colors";
         }
