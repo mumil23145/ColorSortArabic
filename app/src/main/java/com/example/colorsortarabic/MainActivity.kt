@@ -1,121 +1,468 @@
 package com.example.colorsortarabic
+
 import android.app.Activity
 import android.os.Bundle
 import android.graphics.*
-import android.view.*
+import android.view.MotionEvent
+import android.view.View
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.media.ToneGenerator
 import kotlin.math.*
 import kotlin.random.Random
-class MainActivity:Activity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);requestedOrientation=ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;window.decorView.systemUiVisibility=5894 or 1024 or 512;setContentView(SortView(this))}}
-class SortView(ctx:Context):View(ctx){
- private val specs=listOf(3 to 4,4 to 4,5 to 4,6 to 4,7 to 4,8 to 4,8 to 5,9 to 5,10 to 5,12 to 5)
- private val palette=intArrayOf(0xffed5260.toInt(),0xff42a5f5.toInt(),0xffffc247.toInt(),0xff4bc78b.toInt(),0xffb47bea.toInt(),0xff27c4c9.toInt(),0xffff8848.toInt(),0xffec78b8.toInt(),0xff9ba9b8.toInt(),0xffb4d44a.toInt(),0xff92705e.toInt(),0xff7885dc.toInt())
- private val pref=ctx.getSharedPreferences("progress",0);private val tone=ToneGenerator(3,60);private val p=Paint(3)
- private var page=0;private var level=0;private var tubes= mutableListOf<MutableList<Int>>();private var selected=-1;private var moves=0;private var won=false;private var muted=false;private val history= mutableListOf<Triple<Int,Int,Int>>();private var hint=""
- init{setLayerType(View.LAYER_TYPE_SOFTWARE,null);start(0)}
- private fun start(n:Int){level=n;val (k,cap)=specs[n]
-  // Deal a fully mixed, count-balanced board directly from a shuffled deck.
-  // Two empty tubes are kept as buffers, so every generated board remains solvable.
-  val rng=Random(812+n)
-  var dealt:MutableList<MutableList<Int>>
-  var attempts=0
-  do{
-   val deck=mutableListOf<Int>();repeat(k){color->repeat(cap){deck.add(color)}}
-   deck.shuffle(rng)
-   dealt=MutableList(k){i->deck.subList(i*cap,(i+1)*cap).toMutableList()}
-   attempts++
-  }while(attempts<200 && dealt.any{tube->tube.all{it==tube.first()}})
-  tubes=dealt
-  tubes.add(mutableListOf());tubes.add(mutableListOf())
-  history.clear();moves=0;selected=-1;won=false;hint="";page=2;invalidate()
- }
- private fun tubeRects():List<RectF>{
-  val n=tubes.size
-  val cols=when { n<=6 -> 3; n<=8 -> 4; n<=12 -> 4; else -> 5 }
-  val rows=ceil(n.toFloat()/cols).toInt()
-  val top=height*.16f
-  val bottom=height*.84f
-  val areaH=bottom-top
-  val gapX=width*.025f
-  val cellW=(width-2*width*.045f-(cols-1)*gapX)/cols
-  val gapY=min(26f,areaH*.055f)
-  val tubeH=min(238f,(areaH-(rows-1)*gapY)/rows)
-  val tubeW=min(cellW*.84f,tubeH*.52f)
-  val usedH=rows*tubeH+(rows-1)*gapY
-  val startY=top+(areaH-usedH)/2f
-  return tubes.indices.map { i ->
-   val row=i/cols; val col=i%cols
-   val countInRow=min(cols,n-row*cols)
-   val rowWidth=countInRow*cellW+(countInRow-1)*gapX
-   val startX=(width-rowWidth)/2f
-   val cx=startX+col*(cellW+gapX)+cellW/2f
-   RectF(cx-tubeW/2f,startY+row*(tubeH+gapY),cx+tubeW/2f,startY+row*(tubeH+gapY)+tubeH)
-  }
- }
- private fun winCheck(){val ok=tubes.all{it.isEmpty()||(it.size==specs[level].second&&it.all{v->v==it.first()})};if(ok){won=true;val star=if(moves<specs[level].first*3)3 else if(moves<specs[level].first*6)2 else 1;pref.edit().putInt("open",max(pref.getInt("open",0),min(9,level+1))).putInt("star$level",max(pref.getInt("star$level",0),star)).apply();if(!muted)tone.startTone(ToneGenerator.TONE_PROP_ACK,500)}}
- override fun onDraw(c:Canvas){super.onDraw(c)
- // Premium dark mahogany panels with warm central spotlight.
- p.shader=LinearGradient(0f,0f,width.toFloat(),height.toFloat(),intArrayOf(0xff16080c.toInt(),0xff4a1d20.toInt(),0xff260d13.toInt()),null,Shader.TileMode.CLAMP);c.drawRect(0f,0f,width.toFloat(),height.toFloat(),p);p.shader=null
- val spotlight=Paint(3);spotlight.shader=RadialGradient(width*.5f,height*.38f,width*.68f,intArrayOf(0x44ffc27c,0x1cff9c65,0x00000000),null,Shader.TileMode.CLAMP);c.drawRect(0f,0f,width.toFloat(),height.toFloat(),spotlight);spotlight.shader=null
- for(i in 0..6){val x=i*width/6f;val panel=Paint(3);panel.color=0x227b3b36;c.drawRect(x,0f,x+2f,height.toFloat(),panel);panel.color=0x168e5146;c.drawRect(x+5f,0f,x+7f,height.toFloat(),panel)}
- val grain=Paint(3);grain.strokeWidth=1f
- for(i in 0..32){val x=(i*67f+19f)%width;grain.color=if(i%2==0)0x1effb28a else 0x149b514e;c.drawLine(x,0f,x+(sin(i*1.3)*7f).toFloat(),height.toFloat(),grain)}
- for(i in 0..22){val x=(i*97f+31f)%width;val yy=(i*173f+90f)%(height*.78f);val dust=Paint(3);dust.color=0x55ffd99b;c.drawCircle(x,yy,if(i%4==0)2f else 1f,dust)}
- val vignette=Paint(3);vignette.shader=LinearGradient(0f,0f,0f,height.toFloat(),0x77000000,0x08000000,Shader.TileMode.CLAMP);c.drawRect(0f,0f,width.toFloat(),height.toFloat(),vignette);vignette.shader=null
- fun label(s:String,x:Float,y:Float,size:Float,col:Int=Color.WHITE){p.color=col;p.textSize=size;p.textAlign=Paint.Align.CENTER;p.typeface=Typeface.DEFAULT_BOLD;c.drawText(s,x,y,p)}
- fun button(s:String,l:Float,t:Float,r:Float,b:Float){
-  val rad=(b-t)*.27f
-  p.color=0xff17090a.toInt();c.drawRoundRect(l+2,t+6,r+2,b+7,rad,rad,p)
-  p.shader=LinearGradient(l,t,l,b,intArrayOf(0xffffdf9c.toInt(),0xffb66b3f.toInt(),0xff673027.toInt(),0xff32151a.toInt()),null,Shader.TileMode.CLAMP);c.drawRoundRect(l,t,r,b,rad,rad,p);p.shader=null
-  p.style=Paint.Style.STROKE;p.strokeWidth=3f;p.color=0xffffd99a.toInt();c.drawRoundRect(l+1.5f,t+1.5f,r-1.5f,b-1.5f,rad,rad,p)
-  p.strokeWidth=1f;p.color=0xff6e3929.toInt();c.drawRoundRect(l+6,t+6,r-6,b-6,rad*.72f,rad*.72f,p);p.style=Paint.Style.FILL
-  p.shader=LinearGradient(l,t,l,b,0x55ffffff,0x00ffffff,Shader.TileMode.CLAMP);c.drawRoundRect(l+7,t+5,r-7,(t+b)*.5f,rad*.6f,rad*.6f,p);p.shader=null
-  label(s,(l+r)/2,(t+b)/2+6,(b-t)*.31f,0xfffff0cf.toInt())
- }
- if(page==0){label("فرز الكرات الملونة",width/2f,height*.36f,34f);label("لعبة ذكاء عربية",width/2f,height*.43f,18f);button("ابدأ اللعب",width*.2f,height*.54f,width*.8f,height*.64f);return}
- if(page==1){label("خريطة المراحل",width/2f,70f,28f);for(i in 0..9){val x=20f+(i%2)*(width/2f);val y=105f+(i/2)*((height-140)/5f);val open=i<=pref.getInt("open",0);button(if(open)"المرحلة "+(i+1)+"  ★".repeat(pref.getInt("star$i",0)) else "🔒 المرحلة "+(i+1),x,y,x+width/2-30,y+65)};return}
- // Gold-framed level plaque and move counter.
- // Ornate double-layer gold stage plaque.
- val hl=width*.22f;val hr=width*.78f
- val plaque=Path().apply{moveTo(hl+18,15f);lineTo(hr-18,15f);lineTo(hr,34f);lineTo(hr-10,59f);lineTo(hl+10,59f);lineTo(hl,34f);close()}
- p.color=0xff1a090b.toInt();c.drawPath(plaque,p)
- p.shader=LinearGradient(0f,15f,0f,62f,intArrayOf(0xffffe7ae.toInt(),0xff9b5737.toInt(),0xff3c1a1b.toInt()),null,Shader.TileMode.CLAMP);c.drawPath(plaque,p);p.shader=null
- p.style=Paint.Style.STROKE;p.strokeWidth=2.2f;p.color=0xffffdf9c.toInt();c.drawPath(plaque,p);p.style=Paint.Style.FILL
- label("✦  المرحلة "+(level+1)+" / 10  ✦",width/2f,43f,21f,0xffffedc4.toInt())
- p.shader=LinearGradient(0f,64f,0f,99f,0xffa55d3c.toInt(),0xff3b1719.toInt(),Shader.TileMode.CLAMP);c.drawRoundRect(width*.34f,62f,width*.66f,96f,13f,13f,p);p.shader=null
- p.style=Paint.Style.STROKE;p.strokeWidth=1.5f;p.color=0xffe8b878.toInt();c.drawRoundRect(width*.34f,62f,width*.66f,96f,13f,13f,p);p.style=Paint.Style.FILL
- label("➜  الحركات: $moves",width/2f,85f,15f,0xffffedcf.toInt())
- val rects=tubeRects()
- rects.forEachIndexed{i,rect->
-  val x=rect.centerX();val y=rect.top;val tw=rect.width();val th=rect.height()
-  // Deep crystal vessel: shaded body, thick foot, rolled open rim and reflected light.
-  p.color=0x99000000.toInt();c.drawRoundRect(rect.left+5,y+7,rect.right+5,rect.bottom+8,tw*.22f,tw*.22f,p)
-  val body=Path().apply{moveTo(rect.left+tw*.19f,y+tw*.13f);quadTo(rect.left+tw*.06f,y+tw*.13f,rect.left+tw*.07f,y+tw*.27f);lineTo(rect.left+tw*.07f,rect.bottom-tw*.13f);quadTo(rect.left+tw*.07f,rect.bottom-tw*.035f,rect.left+tw*.19f,rect.bottom-tw*.035f);lineTo(rect.right-tw*.19f,rect.bottom-tw*.035f);quadTo(rect.right-tw*.07f,rect.bottom-tw*.035f,rect.right-tw*.07f,rect.bottom-tw*.13f);lineTo(rect.right-tw*.07f,y+tw*.27f);quadTo(rect.right-tw*.06f,y+tw*.13f,rect.right-tw*.19f,y+tw*.13f);close()}
-  p.shader=LinearGradient(rect.left,y,rect.right,y,intArrayOf(0x887e9ca7.toInt(),0x332b5360,0x166a8990,0x557c929e),null,Shader.TileMode.CLAMP);c.drawPath(body,p);p.shader=null
-  p.style=Paint.Style.STROKE;p.strokeWidth=if(i==selected)8f else 5f;p.color=if(i==selected)0xffffd77f.toInt() else 0xffb77d5c.toInt();c.drawPath(body,p)
-  p.strokeWidth=2.4f;p.color=0xffffe3b5.toInt();c.drawPath(body,p);p.style=Paint.Style.FILL
-  // Glass rim, elliptical mouth and heavy glass base.
-  p.color=0xff3b2222.toInt();c.drawOval(rect.left+tw*.035f,y+tw*.035f,rect.right-tw*.035f,y+tw*.22f,p)
-  p.style=Paint.Style.STROKE;p.strokeWidth=3f;p.color=0xffffdca8.toInt();c.drawOval(rect.left+tw*.035f,y+tw*.035f,rect.right-tw*.035f,y+tw*.22f,p);p.style=Paint.Style.FILL
-  p.color=0x88fff0d0.toInt();c.drawRoundRect(rect.left+tw*.13f,rect.bottom-tw*.12f,rect.right-tw*.13f,rect.bottom-tw*.075f,tw*.04f,tw*.04f,p)
-  p.shader=LinearGradient(rect.left,y,rect.left+tw*.31f,y,0xddffffff.toInt(),0x00ffffff,Shader.TileMode.CLAMP);c.drawRoundRect(rect.left+tw*.12f,y+tw*.24f,rect.left+tw*.22f,rect.bottom-tw*.16f,tw*.08f,tw*.08f,p);p.shader=null
-  p.shader=LinearGradient(rect.right-tw*.2f,y,rect.right-tw*.08f,y,0x00ffffff,0x66ffffff,Shader.TileMode.CLAMP);c.drawRoundRect(rect.right-tw*.18f,y+tw*.27f,rect.right-tw*.10f,rect.bottom-tw*.17f,tw*.05f,tw*.05f,p);p.shader=null
-  tubes[i].forEachIndexed{j,col->
-   val r=min(tw*.37f,(th-22f)/(specs[level].second*2.18f))
-   val by=rect.bottom-10-r-j*(r*2+2)
-   // Sphere shadow, rich radial color, specular highlight and tiny sparkle.
-   p.color=0x66000000;c.drawCircle(x+1.5f,by+2.5f,r,p)
-   p.shader=RadialGradient(x-r*.42f,by-r*.52f,r*1.72f,intArrayOf(0xfffff9e9.toInt(),palette[col],Color.rgb((Color.red(palette[col])*.42f).toInt(),(Color.green(palette[col])*.42f).toInt(),(Color.blue(palette[col])*.48f).toInt())),floatArrayOf(0f,.43f,1f),Shader.TileMode.CLAMP);c.drawCircle(x,by,r,p);p.shader=null
-   p.style=Paint.Style.STROKE;p.strokeWidth=max(1f,r*.055f);p.color=0x557fffff.toInt();c.drawCircle(x,by,r*.96f,p);p.style=Paint.Style.FILL
-   p.shader=LinearGradient(x-r*.65f,by-r*.72f,x-r*.1f,by-r*.32f,0xddffffff.toInt(),0x00ffffff,Shader.TileMode.CLAMP);c.drawOval(x-r*.63f,by-r*.72f,x-r*.12f,by-r*.36f,p);p.shader=null
-   p.color=0x99ffffff.toInt();c.drawCircle(x+r*.43f,by+r*.35f,max(1.7f,r*.1f),p)
-   p.color=0x55ffffff.toInt();c.drawCircle(x-r*.34f,by+r*.22f,max(1f,r*.055f),p)
-  }
- }
- val by=height-104f;button("تراجع",width*.03f,by,width*.25f,by+48);button("تلميح",width*.27f,by,width*.49f,by+48);button("إعادة",width*.51f,by,width*.73f,by+48);button(if(muted)"الصوت" else "كتم",width*.75f,by,width*.97f,by+48);label(if(won)"أحسنت! اضغط للمتابعة" else hint.ifEmpty{"اختر أنبوباً ثم أنبوباً آخر"},width/2f,height-30f,14f,0xffdbe9f5.toInt())
- }
- override fun onTouchEvent(e:MotionEvent):Boolean{if(e.action!=MotionEvent.ACTION_UP)return true;val x=e.x;val y=e.y;if(page==0){page=1;invalidate();return true};if(page==1){for(i in 0..9){val l=20f+(i%2)*(width/2f);val t=105f+(i/2)*((height-140)/5f);if(x in l..(l+width/2-30)&&y in t..(t+65)&&i<=pref.getInt("open",0)){start(i);return true}};return true};if(won){if(level<9)start(level+1) else page=1;invalidate();return true};val by=height-104f;if(y>=by){when{x<width*.25f->{if(history.isNotEmpty()){val m=history.removeAt(history.lastIndex);tubes[m.second].removeAt(tubes[m.second].lastIndex);tubes[m.first].add(m.third);moves=max(0,moves-1)}};x<width*.5f->{hint="انقل الكرة العليا إلى أنبوب فارغ أو لون مطابق"};x<width*.75f->start(level);else->muted=!muted};invalidate();return true}
- val rects=tubeRects();for(i in tubes.indices){val r=rects[i];if(r.contains(x,y)){if(selected<0){if(tubes[i].isNotEmpty())selected=i}else{val a=selected;val b=i;val cap=specs[level].second;if(a!=b&&tubes[a].isNotEmpty()&&tubes[b].size<cap&&(tubes[b].isEmpty()||tubes[b].last()==tubes[a].last())){val v=tubes[a].removeAt(tubes[a].lastIndex);tubes[b].add(v);history.add(Triple(a,b,v));moves++;winCheck()};selected=-1};invalidate();return true}};selected=-1;invalidate();return true}
+
+class MainActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN
+            or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            or View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
+        setContentView(SortView(this))
+    }
+}
+
+private class SortView(ctx: Context) : View(ctx) {
+    private val specs = listOf(3 to 4, 4 to 4, 5 to 4, 6 to 4, 7 to 4, 8 to 4, 8 to 5, 9 to 5, 10 to 5, 12 to 5)
+    private val palette = intArrayOf(
+        0xfff04452.toInt(), 0xff2699e8.toInt(), 0xffffc044.toInt(), 0xff35c78a.toInt(),
+        0xffa75ce5.toInt(), 0xff19c4ce.toInt(), 0xffff783b.toInt(), 0xffed69a9.toInt(),
+        0xff9ba9bb.toInt(), 0xffa9ce43.toInt(), 0xffa4774b.toInt(), 0xff6678e8.toInt()
+    )
+    private val prefs = ctx.getSharedPreferences("progress", Context.MODE_PRIVATE)
+    private val tone = ToneGenerator(3, 65)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val random = Random(7412)
+    private var page = 0
+    private var level = 0
+    private var tubes = mutableListOf<MutableList<Int>>()
+    private var selected = -1
+    private var moves = 0
+    private var won = false
+    private var muted = false
+    private var hint = ""
+    private val history = mutableListOf<Triple<Int, Int, Int>>()
+    private var pulse = 0f
+    private var frame = 0
+    private var lastTap = -1
+    private var tapScale = 1f
+
+    init {
+        setLayerType(LAYER_TYPE_SOFTWARE, null)
+        start(0)
+    }
+
+    private fun start(n: Int) {
+        level = n.coerceIn(0, 9)
+        val (colors, capacity) = specs[level]
+        val rng = Random(812 + level)
+        val deck = mutableListOf<Int>()
+        repeat(colors) { color -> repeat(capacity) { deck.add(color) } }
+        deck.shuffle(rng)
+        tubes = MutableList(colors) { i -> deck.subList(i * capacity, (i + 1) * capacity).toMutableList() }
+        tubes.add(mutableListOf())
+        tubes.add(mutableListOf())
+        history.clear()
+        moves = 0
+        selected = -1
+        won = false
+        hint = ""
+        page = 2
+        invalidate()
+    }
+
+    private fun tubeRects(): List<RectF> {
+        val n = tubes.size
+        val cols = when { n <= 6 -> 3; n <= 10 -> 4; else -> 5 }
+        val rows = ceil(n.toFloat() / cols).toInt()
+        val top = height * .205f
+        val bottom = height * .785f
+        val areaH = bottom - top
+        val gapX = width * .025f
+        val cellW = (width - width * .075f - (cols - 1) * gapX) / cols
+        val gapY = min(30f, areaH * .065f)
+        val tubeH = min(244f, (areaH - (rows - 1) * gapY) / rows)
+        val tubeW = min(cellW * .82f, tubeH * .49f)
+        val usedH = rows * tubeH + (rows - 1) * gapY
+        val startY = top + (areaH - usedH) * .5f
+        return tubes.indices.map { i ->
+            val row = i / cols
+            val col = i % cols
+            val count = min(cols, n - row * cols)
+            val rowW = count * cellW + (count - 1) * gapX
+            val startX = (width - rowW) * .5f
+            val cx = startX + col * (cellW + gapX) + cellW * .5f
+            RectF(cx - tubeW * .5f, startY + row * (tubeH + gapY),
+                cx + tubeW * .5f, startY + row * (tubeH + gapY) + tubeH)
+        }
+    }
+
+    private fun checkWin() {
+        val capacity = specs[level].second
+        if (tubes.all { it.isEmpty() || (it.size == capacity && it.all { v -> v == it.first() }) }) {
+            won = true
+            val stars = if (moves < specs[level].first * 3) 3 else if (moves < specs[level].first * 6) 2 else 1
+            prefs.edit()
+                .putInt("open", max(prefs.getInt("open", 0), min(9, level + 1)))
+                .putInt("star" + level, max(prefs.getInt("star" + level, 0), stars)).apply()
+            if (!muted) tone.startTone(ToneGenerator.TONE_PROP_ACK, 420)
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        frame++
+        drawWood(canvas)
+        if (page == 0) { drawHome(canvas); return }
+        if (page == 1) { drawLevelMap(canvas); return }
+        drawHeader(canvas)
+        val rects = tubeRects()
+        rects.forEachIndexed { i, rect -> drawTube(canvas, rect, i) }
+        drawToolbar(canvas)
+        if (won) drawWinOverlay(canvas)
+    }
+
+    private fun drawWood(c: Canvas) {
+        paint.shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(),
+            intArrayOf(0xff17080b.toInt(), 0xff351318.toInt(), 0xff542326.toInt(), 0xff2c0d13.toInt(), 0xff16070a.toInt()),
+            floatArrayOf(0f, .28f, .53f, .78f, 1f), Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        paint.shader = null
+
+        // Broad, soft amber light makes the center of the board feel illuminated.
+        paint.shader = RadialGradient(width * .5f, height * .43f, width * .78f,
+            intArrayOf(0x4dffbd78, 0x22d56c45, 0x00000000), null, Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        paint.shader = null
+
+        val plankCount = 7
+        for (i in 0..plankCount) {
+            val x = width * i / plankCount
+            paint.shader = LinearGradient(x - 5f, 0f, x + 5f, 0f,
+                intArrayOf(0x00310e13, 0x665b2928, 0x33310e13), null, Shader.TileMode.CLAMP)
+            c.drawRect(x - 5f, 0f, x + 5f, height.toFloat(), paint)
+            paint.shader = null
+            paint.color = 0x227b3935
+            c.drawLine(x + 7f, 0f, x + 7f, height.toFloat(), paint)
+        }
+
+        // Long, irregular grain streaks and subtle knots, not a flat gradient.
+        for (i in 0 until 58) {
+            val x = (i * 83.7f + (i % 4) * 13f) % width
+            val y = (i * 137.3f) % height
+            val len = height * (.08f + (i % 5) * .045f)
+            paint.color = if (i % 3 == 0) 0x18f3b18a else 0x129b514b
+            paint.strokeWidth = if (i % 6 == 0) 2.2f else .8f
+            val curve = Path()
+            curve.moveTo(x, y)
+            curve.cubicTo(x + sin(i.toDouble()).toFloat() * 5f, y + len * .3f,
+                x - cos(i.toDouble()).toFloat() * 4f, y + len * .7f, x + 2f, y + len)
+            c.drawPath(curve, paint)
+        }
+        for (i in 0 until 18) {
+            val x = (i * 131f + 37f) % width
+            val y = (i * 197f + 80f) % height
+            paint.color = 0x16eaa16e
+            c.drawOval(x - 3f, y - 12f, x + 3f, y + 12f, paint)
+        }
+
+        // Floating dust catches the warm light.
+        for (i in 0 until 32) {
+            val x = (i * 97f + 31f) % width
+            val y = (i * 173f + 60f) % (height * .88f)
+            val twinkle = if ((frame / 18 + i) % 4 == 0) 0x99ffe0a2.toInt() else 0x36ffe0a2
+            paint.color = twinkle
+            c.drawCircle(x, y, if (i % 5 == 0) 2.1f else 1.15f, paint)
+        }
+        paint.shader = LinearGradient(0f, 0f, 0f, height.toFloat(),
+            intArrayOf(0x70000000, 0x00000000, 0x10000000, 0x85000000),
+            floatArrayOf(0f, .28f, .7f, 1f), Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        paint.shader = null
+    }
+
+    private fun text(c: Canvas, value: String, x: Float, y: Float, size: Float, color: Int, bold: Boolean = true) {
+        paint.shader = null
+        paint.color = color
+        paint.textSize = size
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = if (bold) Typeface.create("sans-serif", Typeface.BOLD) else Typeface.create("sans-serif", Typeface.NORMAL)
+        paint.setShadowLayer(if (bold) 2.5f else 0f, 0f, 1f, 0x99000000.toInt())
+        c.drawText(value, x, y, paint)
+        paint.clearShadowLayer()
+    }
+
+    private fun drawButton(c: Canvas, label: String, rect: RectF, large: Boolean = false) {
+        val radius = rect.height() * .25f
+        paint.color = 0xff100608.toInt()
+        c.drawRoundRect(RectF(rect.left + 2f, rect.top + 5f, rect.right + 2f, rect.bottom + 7f), radius, radius, paint)
+        paint.shader = LinearGradient(rect.left, rect.top, rect.left, rect.bottom,
+            intArrayOf(0xffffe6ad.toInt(), 0xffc9874f.toInt(), 0xff81412e.toInt(), 0xff482027.toInt()),
+            floatArrayOf(0f, .22f, .65f, 1f), Shader.TileMode.CLAMP)
+        c.drawRoundRect(rect, radius, radius, paint)
+        paint.shader = null
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = if (large) 3f else 2f
+        paint.color = 0xffffd99a.toInt()
+        c.drawRoundRect(RectF(rect.left + 1.5f, rect.top + 1.5f, rect.right - 1.5f, rect.bottom - 1.5f), radius, radius, paint)
+        paint.strokeWidth = 1f
+        paint.color = 0xff6b382d.toInt()
+        c.drawRoundRect(RectF(rect.left + 5f, rect.top + 5f, rect.right - 5f, rect.bottom - 5f), radius * .7f, radius * .7f, paint)
+        paint.style = Paint.Style.FILL
+        paint.shader = LinearGradient(0f, rect.top, 0f, rect.centerY(),
+            0x66ffffff, 0x00ffffff, Shader.TileMode.CLAMP)
+        c.drawRoundRect(RectF(rect.left + 7f, rect.top + 5f, rect.right - 7f, rect.centerY()), radius * .6f, radius * .6f, paint)
+        paint.shader = null
+        text(c, label, rect.centerX(), rect.centerY() + rect.height() * .13f, rect.height() * .31f, 0xfffff0d4.toInt())
+    }
+
+    private fun drawHeader(c: Canvas) {
+        val left = width * .19f
+        val right = width * .81f
+        val path = Path().apply {
+            moveTo(left + 19f, 12f); lineTo(right - 19f, 12f)
+            lineTo(right, 34f); lineTo(right - 11f, 58f)
+            lineTo(left + 11f, 58f); lineTo(left, 34f); close()
+        }
+        paint.color = 0xff17090b.toInt(); c.drawPath(path, paint)
+        paint.shader = LinearGradient(0f, 12f, 0f, 60f,
+            intArrayOf(0xffffe7b0.toInt(), 0xffbd794b.toInt(), 0xff54272a.toInt()), null, Shader.TileMode.CLAMP)
+        c.drawPath(path, paint); paint.shader = null
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = 2.5f; paint.color = 0xffffd995.toInt()
+        c.drawPath(path, paint)
+        paint.strokeWidth = 1f; paint.color = 0x99fff0c8.toInt()
+        c.drawPath(path, paint); paint.style = Paint.Style.FILL
+        text(c, "✦  المرحلة " + (level + 1) + " / 10  ✦", width * .5f, 42f, 20f, 0xfffff0cb.toInt())
+        val counter = RectF(width * .32f, 63f, width * .68f, 96f)
+        paint.shader = LinearGradient(0f, counter.top, 0f, counter.bottom,
+            intArrayOf(0xffa75e3d.toInt(), 0xff4c2022.toInt()), null, Shader.TileMode.CLAMP)
+        c.drawRoundRect(counter, 14f, 14f, paint); paint.shader = null
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = 1.5f; paint.color = 0xffffc783.toInt()
+        c.drawRoundRect(counter, 14f, 14f, paint); paint.style = Paint.Style.FILL
+        text(c, "↠  الحركات: " + moves, width * .5f, 85f, 15f, 0xffffefd2.toInt())
+    }
+
+    private fun drawTube(c: Canvas, rect: RectF, index: Int) {
+        val w = rect.width()
+        val h = rect.height()
+        val lipY = rect.top + w * .12f
+        val body = Path().apply {
+            moveTo(rect.left + w * .12f, lipY)
+            cubicTo(rect.left + w * .055f, lipY, rect.left + w * .055f, lipY + w * .06f,
+                rect.left + w * .055f, lipY + w * .14f)
+            lineTo(rect.left + w * .055f, rect.bottom - w * .12f)
+            cubicTo(rect.left + w * .055f, rect.bottom - w * .025f,
+                rect.left + w * .12f, rect.bottom - w * .015f, rect.left + w * .22f, rect.bottom - w * .015f)
+            lineTo(rect.right - w * .22f, rect.bottom - w * .015f)
+            cubicTo(rect.right - w * .12f, rect.bottom - w * .015f,
+                rect.right - w * .055f, rect.bottom - w * .025f, rect.right - w * .055f, rect.bottom - w * .12f)
+            lineTo(rect.right - w * .055f, lipY + w * .14f)
+            cubicTo(rect.right - w * .055f, lipY + w * .06f,
+                rect.right - w * .055f, lipY, rect.right - w * .12f, lipY)
+            close()
+        }
+        val shadow = RectF(rect.left - 5f, rect.top + 6f, rect.right + 6f, rect.bottom + 9f)
+        paint.color = 0xaa080306
+        c.drawRoundRect(shadow, w * .2f, w * .2f, paint)
+        paint.shader = LinearGradient(rect.left, rect.top, rect.right, rect.top,
+            intArrayOf(0x557e9baa, 0x182e5660, 0x102f6870, 0x668ca3ae),
+            floatArrayOf(0f, .28f, .68f, 1f), Shader.TileMode.CLAMP)
+        c.drawPath(body, paint); paint.shader = null
+
+        // A subtle inner darkness gives the glass real thickness without hiding the contents.
+        paint.shader = LinearGradient(rect.left, 0f, rect.right, 0f,
+            intArrayOf(0x553b5360, 0x08202b30, 0x05202b30, 0x55485b62), null, Shader.TileMode.CLAMP)
+        c.drawPath(body, paint); paint.shader = null
+
+        // Selected tube receives a soft golden halo.
+        if (index == selected) {
+            paint.color = 0x44ffca6b
+            paint.style = Paint.Style.STROKE; paint.strokeWidth = 12f
+            c.drawPath(body, paint); paint.style = Paint.Style.FILL
+        }
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 5f
+        paint.color = if (index == selected) 0xffffd37d.toInt() else 0xffb98a68.toInt()
+        c.drawPath(body, paint)
+        paint.strokeWidth = 2f; paint.color = 0xffffe8bd.toInt(); c.drawPath(body, paint)
+        paint.style = Paint.Style.FILL
+
+        // Open mouth: dark glass interior, elliptical rolled rim and twin glints.
+        paint.color = 0xff241317.toInt()
+        c.drawOval(rect.left + w * .035f, rect.top + w * .025f, rect.right - w * .035f, rect.top + w * .22f, paint)
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = 4f; paint.color = 0xffffdfad.toInt()
+        c.drawOval(rect.left + w * .035f, rect.top + w * .025f, rect.right - w * .035f, rect.top + w * .22f, paint)
+        paint.strokeWidth = 1.4f; paint.color = 0xff7b4b3d.toInt()
+        c.drawOval(rect.left + w * .11f, rect.top + w * .07f, rect.right - w * .11f, rect.top + w * .185f, paint)
+        paint.style = Paint.Style.FILL
+
+        // Broad curved reflections along the front glass surface.
+        paint.shader = LinearGradient(rect.left, 0f, rect.left + w * .28f, 0f,
+            intArrayOf(0x00ffffff, 0x88ffffff.toInt(), 0x22ffffff, 0x00ffffff),
+            null, Shader.TileMode.CLAMP)
+        c.drawRoundRect(rect.left + w * .11f, rect.top + w * .22f,
+            rect.left + w * .25f, rect.bottom - w * .13f, w * .07f, w * .07f, paint)
+        paint.shader = null
+        paint.shader = LinearGradient(rect.right - w * .22f, 0f, rect.right - w * .04f, 0f,
+            0x00ffffff, 0x66ffffff, Shader.TileMode.CLAMP)
+        c.drawRoundRect(rect.right - w * .16f, rect.top + w * .28f,
+            rect.right - w * .09f, rect.bottom - w * .16f, w * .04f, w * .04f, paint)
+        paint.shader = null
+        paint.color = 0x99ffe7b8.toInt()
+        c.drawRoundRect(rect.left + w * .19f, rect.bottom - w * .11f,
+            rect.right - w * .19f, rect.bottom - w * .075f, w * .04f, w * .04f, paint)
+
+        val capacity = specs[level].second
+        val radius = min(w * .34f, (h - w * .52f) / (capacity * 2.12f))
+        tubes[index].forEachIndexed { j, colorIndex ->
+            val r = radius
+            val bx = rect.centerX()
+            val by = rect.bottom - w * .22f - r - j * (r * 2f + w * .035f)
+            drawMarble(c, bx, by, r, palette[colorIndex], j)
+        }
+        // Front-side glass edge is deliberately drawn over the balls for depth.
+        paint.shader = LinearGradient(rect.left, 0f, rect.left + w * .12f, 0f,
+            0x00ffffff, 0x55ffffff, Shader.TileMode.CLAMP)
+        c.drawRoundRect(rect.left + w * .055f, lipY + w * .1f,
+            rect.left + w * .10f, rect.bottom - w * .1f, 5f, 5f, paint)
+        paint.shader = null
+    }
+
+    private fun drawMarble(c: Canvas, x: Float, y: Float, r: Float, base: Int, seed: Int) {
+        paint.color = 0x77000000
+        c.drawCircle(x + r * .12f, y + r * .2f, r * 1.02f, paint)
+        val dark = Color.rgb((Color.red(base) * .42f).toInt(), (Color.green(base) * .42f).toInt(), (Color.blue(base) * .46f).toInt())
+        paint.shader = RadialGradient(x - r * .42f, y - r * .5f, r * 1.7f,
+            intArrayOf(0xfffff7e5.toInt(), blend(base, 0xffffffff.toInt(), .22f), base, dark),
+            floatArrayOf(0f, .18f, .53f, 1f), Shader.TileMode.CLAMP)
+        c.drawCircle(x, y, r, paint); paint.shader = null
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = max(1f, r * .045f)
+        paint.color = 0x667fffff
+        c.drawCircle(x, y, r * .96f, paint); paint.style = Paint.Style.FILL
+        paint.shader = LinearGradient(x - r * .7f, y - r * .75f, x - r * .1f, y - r * .25f,
+            intArrayOf(0xeeffffff.toInt(), 0x99ffffff.toInt(), 0x00ffffff),
+            null, Shader.TileMode.CLAMP)
+        c.drawOval(x - r * .62f, y - r * .7f, x - r * .12f, y - r * .35f, paint)
+        paint.shader = null
+        paint.color = 0x99ffffff.toInt()
+        c.drawCircle(x + r * .43f, y + r * .38f, max(1.6f, r * .095f), paint)
+        paint.color = 0x55ffffff
+        c.drawCircle(x - r * .34f, y + r * .28f, max(1f, r * .05f), paint)
+        if ((seed + frame / 22) % 5 == 0) {
+            paint.color = 0x99fff4ce.toInt()
+            c.drawCircle(x - r * .45f, y - r * .48f, max(1f, r * .045f), paint)
+        }
+    }
+
+    private fun blend(a: Int, b: Int, amount: Float): Int {
+        val t = amount.coerceIn(0f, 1f)
+        return Color.rgb(
+            (Color.red(a) * (1f - t) + Color.red(b) * t).toInt(),
+            (Color.green(a) * (1f - t) + Color.green(b) * t).toInt(),
+            (Color.blue(a) * (1f - t) + Color.blue(b) * t).toInt()
+        )
+    }
+
+    private fun drawToolbar(c: Canvas) {
+        val y = height - 112f
+        val labels = listOf("↶  تراجع", "✦  تلميح", "⟳  إعادة", if (muted) "♪  الصوت" else "♫  كتم")
+        for (i in 0..3) {
+            val left = width * (.03f + i * .245f)
+            drawButton(c, labels[i], RectF(left, y, left + width * .22f, y + 48f))
+        }
+        text(c, if (won) "أحسنت! اضغط للمتابعة" else hint.ifEmpty { "اختر أنبوباً ثم أنبوباً آخر" },
+            width * .5f, height - 30f, 14f, 0xffffdfb7.toInt(), false)
+    }
+
+    private fun drawHome(c: Canvas) {
+        text(c, "فرز الكرات الملونة", width * .5f, height * .35f, 34f, 0xffffe5b3.toInt())
+        text(c, "اختبر ذكاءك ورتّب الألوان", width * .5f, height * .42f, 18f, 0xffffd2a2.toInt(), false)
+        drawButton(c, "ابدأ اللعب", RectF(width * .2f, height * .54f, width * .8f, height * .63f), true)
+    }
+
+    private fun drawLevelMap(c: Canvas) {
+        text(c, "خريطة المراحل", width * .5f, 72f, 29f, 0xffffe2ad.toInt())
+        for (i in 0..9) {
+            val x = width * .08f + (i % 2) * width * .47f
+            val y = 115f + (i / 2) * ((height - 170f) / 5f)
+            val open = i <= prefs.getInt("open", 0)
+            drawButton(c, if (open) "المرحلة " + (i + 1) + "  ★".repeat(prefs.getInt("star" + i, 0)) else "🔒  " + (i + 1),
+                RectF(x, y, x + width * .39f, y + 61f))
+        }
+    }
+
+    private fun drawWinOverlay(c: Canvas) {
+        paint.color = 0x990b0507.toInt()
+        c.drawRect(0f, height * .32f, width.toFloat(), height * .68f, paint)
+        text(c, "رائع! اكتملت المرحلة", width * .5f, height * .44f, 27f, 0xffffe8b0.toInt())
+        text(c, "★  ★  ★", width * .5f, height * .51f, 34f, 0xffffc44d.toInt())
+        text(c, "اضغط للانتقال إلى المرحلة التالية", width * .5f, height * .57f, 15f, 0xffffe0bd.toInt(), false)
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.action != MotionEvent.ACTION_UP) return true
+        val x = event.x
+        val y = event.y
+        if (page == 0) { page = 1; invalidate(); return true }
+        if (page == 1) {
+            for (i in 0..9) {
+                val l = width * .08f + (i % 2) * width * .47f
+                val t = 115f + (i / 2) * ((height - 170f) / 5f)
+                if (x in l..(l + width * .39f) && y in t..(t + 61f) && i <= prefs.getInt("open", 0)) {
+                    start(i); return true
+                }
+            }
+            return true
+        }
+        if (won) {
+            if (level < 9) start(level + 1) else page = 1
+            invalidate(); return true
+        }
+        val toolbarY = height - 112f
+        if (y >= toolbarY) {
+            when {
+                x < width * .25f -> if (history.isNotEmpty()) {
+                    val move = history.removeAt(history.lastIndex)
+                    tubes[move.second].removeAt(tubes[move.second].lastIndex)
+                    tubes[move.first].add(move.third)
+                    moves = max(0, moves - 1)
+                }
+                x < width * .5f -> hint = "انقل الكرة إلى أنبوب فارغ أو فوق لون مطابق"
+                x < width * .75f -> start(level)
+                else -> muted = !muted
+            }
+            invalidate(); return true
+        }
+        val rects = tubeRects()
+        for (i in tubes.indices) {
+            if (rects[i].contains(x, y)) {
+                if (selected < 0) {
+                    if (tubes[i].isNotEmpty()) selected = i
+                } else {
+                    val from = selected
+                    val cap = specs[level].second
+                    if (from != i && tubes[from].isNotEmpty() && tubes[i].size < cap &&
+                        (tubes[i].isEmpty() || tubes[i].last() == tubes[from].last())) {
+                        val ball = tubes[from].removeAt(tubes[from].lastIndex)
+                        tubes[i].add(ball)
+                        history.add(Triple(from, i, ball))
+                        moves++
+                        if (!muted) tone.startTone(ToneGenerator.TONE_PROP_BEEP, 55)
+                        checkWin()
+                    } else if (from == i) {
+                        selected = -1
+                        invalidate()
+                        return true
+                    }
+                    selected = -1
+                }
+                invalidate(); return true
+            }
+        }
+        selected = -1
+        invalidate()
+        return true
+    }
 }
