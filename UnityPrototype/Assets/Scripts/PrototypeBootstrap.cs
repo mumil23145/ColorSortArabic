@@ -50,6 +50,8 @@ namespace ColorSortArabic.Prototype
             light.type = LightType.Directional;
             light.color = new Color(1f, 0.79f, 0.55f);
             light.intensity = 1.35f;
+            light.shadows = LightShadows.Soft;
+            light.shadowStrength = 0.72f;
             light.transform.rotation = Quaternion.Euler(38f, -28f, 0f);
 
             var fillObject = new GameObject("Cool Fill Light");
@@ -63,8 +65,7 @@ namespace ColorSortArabic.Prototype
             floor.name = "Dark Walnut Stage";
             floor.transform.position = new Vector3(0f, -2.0f, 0.3f);
             floor.transform.localScale = new Vector3(12f, 0.25f, 3f);
-            floor.GetComponent<Renderer>().material = MakeLitMaterial(
-                new Color(0.16f, 0.065f, 0.045f), 0.18f, 0.32f);
+            floor.GetComponent<Renderer>().material = MakeWalnutMaterial();
 
             // Two tubes are kept inside the portrait camera frustum.
             // The left tube starts filled; the right tube starts empty.
@@ -228,6 +229,40 @@ namespace ColorSortArabic.Prototype
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;
+        }
+
+        private static Material MakeWalnutMaterial()
+        {
+            const int width = 512;
+            const int height = 256;
+            var texture = new Texture2D(width, height, TextureFormat.RGB24, true);
+            texture.name = "Procedural Dark Walnut Grain";
+            texture.wrapMode = TextureWrapMode.Repeat;
+            texture.filterMode = FilterMode.Trilinear;
+
+            for (int y = 0; y < height; y++)
+            {
+                float v = (float)y / height;
+                for (int x = 0; x < width; x++)
+                {
+                    float u = (float)x / width;
+                    float broad = Mathf.PerlinNoise(u * 5.5f, v * 2.2f);
+                    float fine = Mathf.PerlinNoise(u * 31f, v * 7f);
+                    float wave = Mathf.Sin((v * 8f + broad * 1.8f + fine * 0.32f) * Mathf.PI);
+                    float grain = Mathf.Clamp01(0.52f + wave * 0.12f + (fine - 0.5f) * 0.24f);
+                    float knots = Mathf.PerlinNoise(u * 2.4f + 7.1f, v * 1.3f + 2.7f);
+                    grain *= Mathf.Lerp(0.78f, 1.08f, knots);
+                    var pixel = new Color(0.105f, 0.043f, 0.027f) * grain;
+                    texture.SetPixel(x, y, pixel);
+                }
+            }
+            texture.Apply(true, true);
+
+            var material = MakeLitMaterial(Color.white, 0.12f, 0.38f);
+            material.name = "Dark Walnut - Procedural Grain";
+            if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
+            else if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", texture);
+            return material;
         }
 
         private static Material MakeLitMaterial(Color color, float metallic, float smoothness)
