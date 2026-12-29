@@ -76,6 +76,9 @@ namespace ColorSortArabic.Prototype
             targetTube.transform.position = new Vector3(1.12f, -0.2f, 0f);
             BuildTube(targetTube.transform);
 
+            AddTubeHitCollider(sourceTube.transform);
+            AddTubeHitCollider(targetTube.transform);
+
             var palette = new[]
             {
                 new Color(0.42f, 0.12f, 0.92f),
@@ -93,11 +96,20 @@ namespace ColorSortArabic.Prototype
                 marble.transform.localScale = Vector3.one * 0.62f;
                 marble.GetComponent<Renderer>().material =
                     MakeLitMaterial(palette[i % palette.Length], 0.72f, 0.92f);
+                marble.transform.SetParent(sourceTube.transform, true);
                 if (i == marbleCount - 1) movingMarble = marble.transform;
             }
 
             var mover = gameObject.AddComponent<MarbleTransferDemo>();
-            mover.Configure(movingMarble, new Vector3(1.12f, -1.48f, -0.12f));
+            mover.Configure(movingMarble, sourceTube.transform, targetTube.transform,
+                new Vector3(1.12f, -1.48f, -0.12f));
+        }
+
+        private void AddTubeHitCollider(Transform tube)
+        {
+            var hitArea = tube.gameObject.AddComponent<BoxCollider>();
+            hitArea.center = Vector3.zero;
+            hitArea.size = new Vector3(tubeRadius * 2.15f, tubeHeight, 0.8f);
         }
 
         private void BuildTube(Transform parent)
