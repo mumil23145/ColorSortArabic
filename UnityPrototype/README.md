@@ -24,6 +24,7 @@ Unity 6.0.32f1 with URP 17.0.3. Open the `UnityPrototype` folder as a separate U
 - The procedural walnut texture is generated into a pixel buffer and uploaded in one operation rather than issuing one texture write per pixel.
 - These are authored visual and performance improvements; final appearance and frame-time still require Unity Editor and device inspection.
 - A solved board locks further tube moves while keeping Undo and Restart available; undo recalculates the solved state.
+- When the board is solved, all four tube halos pulse in gold as a clear completion cue; Undo returns the highlights to the normal selection state.
 - A basic solved-board check reports completion when every non-empty tube is full and contains one color.
 
 ## Visual direction and limitations
