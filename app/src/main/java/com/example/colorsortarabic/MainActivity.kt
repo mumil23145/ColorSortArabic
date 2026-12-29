@@ -51,9 +51,6 @@ private class SortView(ctx: Context) : View(ctx) {
     private data class Spark(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val color: Int, val size: Float)
     private val sparks = mutableListOf<Spark>()
     private var ambientPhase = 0f
-    private data class Spark(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val color: Int, val size: Float)
-    private val sparks = mutableListOf<Spark>()
-    private var ambientPhase = 0f
 
     init {
         setLayerType(LAYER_TYPE_SOFTWARE, null)
@@ -379,7 +376,7 @@ private class SortView(ctx: Context) : View(ctx) {
         )
     }
 
-    private fun drawAmbientEffects(c: Canvas) {\n        val iterator = sparks.iterator()\n        while (iterator.hasNext()) {\n            val p = iterator.next()\n            p.x += p.vx; p.y += p.vy; p.vy -= .035f; p.life -= .018f\n            if (p.life <= 0f) { iterator.remove(); continue }\n            paint.color = (p.life.coerceIn(0f, 1f) * 210).toInt().shl(24) or (p.color and 0x00ffffff)\n            paint.setShadowLayer(8f, 0f, 0f, p.color)\n            c.drawCircle(p.x, p.y, p.size * p.life, paint)\n            paint.clearShadowLayer()\n        }\n    }\n\n    private fun burst(x: Float, y: Float, color: Int, count: Int = 22) {\n        repeat(count) { i ->\n            val angle = (Math.PI * 2.0 * i / count) + random.nextDouble(-.18, .18)\n            val speed = 1.2f + random.nextFloat() * 3.8f\n            sparks.add(Spark(x, y, cos(angle).toFloat() * speed, sin(angle).toFloat() * speed, .8f + random.nextFloat() * .2f, color, 2f + random.nextFloat() * 4f))\n        }\n    }\n\n    private fun drawAmbientEffects(c: Canvas) {
+    private fun drawAmbientEffects(c: Canvas) {
         val iterator = sparks.iterator()
         while (iterator.hasNext()) {
             val p = iterator.next()
