@@ -177,7 +177,7 @@ private class SortView(ctx: Context) : View(ctx) {
             c.drawCircle(x, y, if (i % 5 == 0) 2.1f else 1.15f, paint)
         }
         paint.shader = LinearGradient(0f, 0f, 0f, height.toFloat(),
-            intArrayOf(0x70000000, 0x00000000, 0x10000000, 0x85000000),
+            intArrayOf(0x70000000, 0x00000000, 0x10000000, 0x85000000.toInt()),
             floatArrayOf(0f, .28f, .7f, 1f), Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
         paint.shader = null
@@ -264,7 +264,7 @@ private class SortView(ctx: Context) : View(ctx) {
             close()
         }
         val shadow = RectF(rect.left - 5f, rect.top + 6f, rect.right + 6f, rect.bottom + 9f)
-        paint.color = 0xaa080306
+        paint.color = 0xaa080306.toInt()
         c.drawRoundRect(shadow, w * .2f, w * .2f, paint)
         paint.shader = LinearGradient(rect.left, rect.top, rect.right, rect.top,
             intArrayOf(0x557e9baa, 0x182e5660, 0x102f6870, 0x668ca3ae),
