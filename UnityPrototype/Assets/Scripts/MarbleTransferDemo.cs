@@ -64,6 +64,7 @@ namespace ColorSortArabic.Prototype
 
         private void Update()
         {
+            AnimateSelectionHighlight();
             if (running || sceneCamera == null || tubes == null) return;
             if (!Input.GetMouseButtonDown(0)) return;
 
@@ -124,6 +125,18 @@ namespace ColorSortArabic.Prototype
             {
                 SetSelectedSource(-1);
                 StartCoroutine(TransferTopMarble(source, target, moving));
+            }
+        }
+
+        private void AnimateSelectionHighlight()
+        {
+            if (selectionHighlights == null) return;
+            float pulse = 1f + Mathf.Sin(Time.time * 3.2f) * 0.035f;
+            for (int i = 0; i < selectionHighlights.Length; i++)
+            {
+                GameObject highlight = selectionHighlights[i];
+                if (highlight == null || !highlight.activeSelf) continue;
+                highlight.transform.localScale = Vector3.one * pulse;
             }
         }
 
