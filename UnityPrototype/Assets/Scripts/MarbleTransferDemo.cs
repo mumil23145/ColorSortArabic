@@ -19,6 +19,10 @@ namespace ColorSortArabic.Prototype
         private bool boardSolved;
         private Camera sceneCamera;
         private GameObject[] selectionHighlights;
+        private Color[] marblePalette;
+        private int[][] levelLayouts;
+        private Transform[] allMarbles;
+        private int currentLevel;
         private string statusMessage = "Tap a tube, then choose a matching or empty tube";
         private readonly Stack<MoveRecord> moveHistory = new Stack<MoveRecord>();
         private readonly List<InitialMarbleState> initialState = new List<InitialMarbleState>();
@@ -46,12 +50,16 @@ namespace ColorSortArabic.Prototype
             public Vector3 sourceLocalPosition;
         }
 
-        public void Configure(Transform[] boardTubes, int capacity, GameObject[] highlights)
+        public void Configure(Transform[] boardTubes, int capacity, GameObject[] highlights,
+            Color[] palette, int[][] layouts)
         {
             tubes = boardTubes;
             tubeCapacity = Mathf.Max(1, capacity);
             sceneCamera = Camera.main;
             selectionHighlights = highlights;
+            marblePalette = palette;
+            levelLayouts = layouts;
+            currentLevel = 0;
             SetSelectedSource(-1);
             boardSolved = false;
             initialState.Clear();
@@ -71,6 +79,9 @@ namespace ColorSortArabic.Prototype
                     });
                 }
             }
+            allMarbles = new Transform[initialState.Count];
+            for (int i = 0; i < initialState.Count; i++) allMarbles[i] = initialState[i].marble;
+            ApplyLevel(currentLevel);
         }
 
         private void Update()
@@ -231,7 +242,9 @@ namespace ColorSortArabic.Prototype
             marble.localScale = originalScale;
             running = false;
             boardSolved = IsBoardSolved();
-            statusMessage = boardSolved ? "Excellent! All colors are sorted" : "Move the top marble to a matching or empty tube";
+            statusMessage = boardSolved
+                ? (currentLevel + 1 < levelLayouts.Length ? "Level complete! Tap NEXT" : "Excellent! All levels completed")
+                : "Move the top marble to a matching or empty tube";
         }
 
         private IEnumerator UndoLastMove()
@@ -317,16 +330,49 @@ namespace ColorSortArabic.Prototype
         private void RestartBoard()
         {
             if (running) return;
-            foreach (InitialMarbleState state in initialState)
+            ApplyLevel(currentLevel);
+            statusMessage = "Level restarted - sort all colors";
+        }
+
+        private void ApplyLevel(int level)
+        {
+            if (allMarbles == null || levelLayouts == null || level < 0 || level >= levelLayouts.Length) return;
+            initialState.Clear();
+            int marbleIndex = 0;
+            int[] layout = levelLayouts[level];
+            for (int tubeIndex = 0; tubeIndex < tubes.Length; tubeIndex++)
             {
-                if (state.marble == null || state.parent == null) continue;
-                state.marble.SetParent(state.parent, false);
-                state.marble.localPosition = state.localPosition;
+                int count = 0;
+                for (int slot = 0; slot < tubeCapacity; slot++)
+                {
+                    int colorIndex = layout[tubeIndex * tubeCapacity + slot];
+                    if (colorIndex < 0) continue;
+                    if (marbleIndex >= allMarbles.Length || colorIndex >= marblePalette.Length) return;
+                    Transform marble = allMarbles[marbleIndex++];
+                    marble.SetParent(tubes[tubeIndex], false);
+                    marble.localPosition = new Vector3(0f, -1.34f + count * stackSpacing, -0.12f);
+                    Renderer renderer = marble.GetComponent<Renderer>();
+                    if (renderer != null) renderer.material.color = marblePalette[colorIndex];
+                    initialState.Add(new InitialMarbleState
+                    {
+                        marble = marble,
+                        parent = tubes[tubeIndex],
+                        localPosition = marble.localPosition
+                    });
+                    count++;
+                }
             }
             moveHistory.Clear();
             boardSolved = false;
             SetSelectedSource(-1);
-            statusMessage = "Board restarted - sort all colors";
+        }
+
+        private void AdvanceLevel()
+        {
+            if (running || !boardSolved || levelLayouts == null || currentLevel + 1 >= levelLayouts.Length) return;
+            currentLevel++;
+            ApplyLevel(currentLevel);
+            statusMessage = $"Level {currentLevel + 1} - sort all colors";
         }
 
         private void OnGUI()
@@ -351,8 +397,8 @@ namespace ColorSortArabic.Prototype
                 panelWidth - 24f * scale, 30f * scale),
                 "MOVES  " + moveHistory.Count, movesTextStyle);
 
-            float buttonGap = 12f * scale;
-            float buttonWidth = (panelWidth - buttonGap) * 0.5f;
+            float buttonGap = 8f * scale;
+            float buttonWidth = (panelWidth - buttonGap * 2f) / 3f;
             float buttonHeight = 54f * scale;
             float buttonY = Screen.height - safeArea.yMin - 16f * scale - buttonHeight;
             bool previousGuiEnabled = GUI.enabled;
@@ -366,6 +412,12 @@ namespace ColorSortArabic.Prototype
             if (GUI.Button(new Rect(panelX + buttonWidth + buttonGap, buttonY,
                 buttonWidth, buttonHeight), "RESTART", actionButtonStyle))
                 RestartBoard();
+
+            GUI.enabled = previousGuiEnabled && boardSolved && levelLayouts != null && currentLevel + 1 < levelLayouts.Length;
+            if (GUI.Button(new Rect(panelX + (buttonWidth + buttonGap) * 2f, buttonY,
+                buttonWidth, buttonHeight), "NEXT", actionButtonStyle))
+                AdvanceLevel();
+            GUI.enabled = previousGuiEnabled;
         }
 
         private void EnsureUiStyles()
