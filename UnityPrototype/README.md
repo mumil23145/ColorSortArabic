@@ -15,13 +15,13 @@ Open the `UnityPrototype` folder as a separate Unity project. If the exact edito
 ## Current prototype contents
 
 - Runtime-generated camera and warm/cool directional lighting.
-- Procedural stage, open double-wall glass tube mesh with a rolled torus rim, and four glossy marbles.
-- One marble is moved along a curved path, then given a short damped settling response.
+- Procedural stage, two open double-wall glass tube meshes with rolled torus rims, and four glossy marbles.
+- The top marble in the source tube is moved into the empty target tube along a curved path, then given a short damped settling response.
 - The transfer uses one existing marble object; it does not create a duplicate visual marble.
 
 ## Important limitations
 
-This is a first rendering/animation scaffold, not a finished game or validated APK. The initial glass uses a low-cost transparent material and does not implement physical refraction. The primitive cylinder is a temporary visual stand-in; its top is not a physically accurate open glass rim. These are deliberate first-pass compromises to establish the scene and motion pipeline.
+This is a first rendering/animation scaffold, not a finished game or validated APK. The initial glass uses a low-cost transparent material and does not implement physical refraction. The open tube and rolled rim are generated meshes and still need visual inspection for normals, transparency sorting, and proportions. The demonstration currently runs automatically; tap-driven puzzle interaction is the next step.
 
 The first Unity Editor check should be followed by Android device profiling. Do not infer 60 FPS from Editor playback.
 
@@ -32,7 +32,7 @@ The repository workflow `.github/workflows/unity-prototype-static.yml` validates
 ## Next implementation steps
 
 1. Create a dedicated URP asset and configure the Forward renderer.
-2. Replace the cylinder with a purpose-built open glass mesh (Blender or generated mesh).
+2. Inspect and tune the generated open glass mesh and rolled rim in the Unity Editor.
 3. Replace the auto-running demonstration with tap-driven tube-to-tube moves and explicit game-state transitions.
 4. Add a comparison scene for low-cost glass versus a more expensive refraction treatment.
 5. Profile CPU/GPU frame time, memory, thermal behavior, and APK size on the target Android device.
