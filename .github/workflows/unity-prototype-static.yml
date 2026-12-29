@@ -113,12 +113,26 @@ jobs:
           assert '"LEVEL " + (currentLevel + 1) + " / " + levelLayouts.Length' in animation
           assert "currentLevel + 1 < levelLayouts.Length" in animation
           assert "renderer.material.color = marblePalette[colorIndex]" in animation
-          # Verify every authored level using the same top-marble rules.
+          assert "private bool ValidateLevelLayouts()" in animation
+          assert "if (!ValidateLevelLayouts())" in animation
+          # Parse the exact C# layouts, then solve those layouts rather than a duplicate fixture.
+          import re
           from collections import deque
-          levels = [
-              ((0, 1, 2, 0), (1, 2, 0, 1), (2, 0, 1, 2), ()),
-              ((2, 0, 1, 0), (1, 0, 1, 2), (1, 2, 0, 2), ()),
+          levels_start = bootstrap.index("int[][] levels")
+          levels_end = bootstrap.index("mover.Configure", levels_start)
+          level_source = bootstrap[levels_start:levels_end]
+          flat_layouts = [
+              tuple(int(value.strip()) for value in match.split(","))
+              for match in re.findall(r"new\[\]\s*\{([^}]+)\}", level_source)
           ]
+          assert len(flat_layouts) == 2, f"Expected 2 authored levels, found {len(flat_layouts)}"
+          levels = []
+          for flat in flat_layouts:
+              assert len(flat) == 16, f"Each level must define 16 tube slots, found {len(flat)}"
+              levels.append(tuple(
+                  tuple(value for value in flat[index:index + 4] if value >= 0)
+                  for index in range(0, 16, 4)
+              ))
           expected_moves = (16, 18)
           for level_number, initial in enumerate(levels, start=1):
               queue = deque([(initial, 0)])
