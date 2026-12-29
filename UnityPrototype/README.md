@@ -11,6 +11,7 @@ Unity 6.0.32f1 with URP 17.0.3. Open the `UnityPrototype` folder as a separate U
 - Four glass-style tubes arranged for portrait play: three mixed tubes and one empty tube.
 - Twelve glossy marbles across three colors.
 - Select a source tube and then a destination tube. A gold halo marks the selected tube. A move is valid only when the destination is empty or its top marble matches the moving marble, and the destination has free capacity.
+- The selected-tube halo has a restrained pulse and a warm emissive accent to make selection easier to read without changing the glass tube itself.
 - Top-marble transfer uses a curved, eased animation with a short settling response.
 - An Undo button reverses the latest completed move with an animated return.
 - A Restart button restores every marble to its authored starting tube and position, clears move history, and cancels the current selection.
