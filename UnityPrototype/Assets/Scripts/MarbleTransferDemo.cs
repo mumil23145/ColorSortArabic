@@ -4,69 +4,125 @@ using UnityEngine;
 namespace ColorSortArabic.Prototype
 {
     /// <summary>
-    /// Single-instance, deterministic transfer demonstration.
-    /// The marble is re-parented nowhere and never duplicated during flight.
+    /// First interactive vertical slice: tap the source tube, then the target tube.
+    /// The same marble transform is animated and re-parented after the move.
     /// </summary>
     public sealed class MarbleTransferDemo : MonoBehaviour
     {
-        [SerializeField, Min(0.25f)] private float duration = 0.72f;
-        [SerializeField, Min(0f)] private float arcHeight = 2.15f;
-        [SerializeField, Min(0f)] private float settleAmplitude = 0.10f;
+        [SerializeField, Min(0.25f)] private float duration = 0.62f;
+        [SerializeField, Min(0f)] private float arcHeight = 1.35f;
+        [SerializeField, Min(0f)] private float settleAmplitude = 0.055f;
 
-        private Vector3 end;
         private Transform marble;
+        private Transform sourceTube;
+        private Transform targetTube;
+        private Vector3 destination;
+        private bool sourceSelected;
         private bool running;
+        private Camera sceneCamera;
 
-        public void Configure(Transform movingMarble, Vector3 destination)
+        public void Configure(Transform movingMarble, Transform source, Transform target,
+            Vector3 targetPosition)
         {
             marble = movingMarble;
-            end = destination;
-            if (marble != null) StartCoroutine(Transfer());
+            sourceTube = source;
+            targetTube = target;
+            destination = targetPosition;
+            sceneCamera = Camera.main;
+        }
+
+        private void Update()
+        {
+            if (running || marble == null || sceneCamera == null)
+                return;
+
+            if (!Input.GetMouseButtonDown(0))
+                return;
+
+            Ray ray = sceneCamera.ScreenPointToRay(Input.mousePosition);
+            if (!Physics.Raycast(ray, out RaycastHit hit, 100f))
+            {
+                sourceSelected = false;
+                return;
+            }
+
+            Transform tapped = hit.collider.transform;
+            if (tapped == sourceTube)
+            {
+                sourceSelected = true;
+                return;
+            }
+
+            if (tapped == targetTube && sourceSelected)
+            {
+                sourceSelected = false;
+                StartCoroutine(Transfer());
+                return;
+            }
+
+            sourceSelected = false;
         }
 
         private IEnumerator Transfer()
         {
-            if (running || marble == null) yield break;
+            if (running || marble == null || targetTube == null)
+                yield break;
+
             running = true;
-
-            // Hold briefly so the initial tube arrangement can be inspected.
-            yield return new WaitForSeconds(0.7f);
-
-            float elapsed = 0f;
             Vector3 p0 = marble.position;
-            Vector3 p2 = end;
+            Vector3 p2 = destination;
             Vector3 p1 = (p0 + p2) * 0.5f + Vector3.up * arcHeight;
 
+            float elapsed = 0f;
             while (elapsed < duration)
             {
                 elapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / duration);
-                // Smoothstep controls endpoint velocity; quadratic Bezier controls arc.
                 float eased = t * t * (3f - 2f * t);
                 float inverse = 1f - eased;
-                // Quadratic Bezier: one continuous curve with zero endpoint velocity.
+
+                // Quadratic Bezier with eased progress for a smooth lift and landing.
                 marble.position = inverse * inverse * p0 +
                                   2f * inverse * eased * p1 +
                                   eased * eased * p2;
                 yield return null;
             }
 
-            marble.position = end;
-            // Small damped settling response, separate from the travel path.
+            marble.position = destination;
+            marble.SetParent(targetTube, true);
+
             float settleTime = 0f;
-            Vector3 settled = end;
             while (settleTime < 0.22f)
             {
                 settleTime += Time.deltaTime;
                 float t = Mathf.Clamp01(settleTime / 0.22f);
                 float offset = Mathf.Sin(t * Mathf.PI * 3f) *
                                Mathf.Exp(-5.5f * t) * settleAmplitude;
-                marble.position = settled + Vector3.up * offset;
+                marble.position = destination + Vector3.up * offset;
                 yield return null;
             }
 
-            marble.position = settled;
+            marble.position = destination;
             running = false;
+        }
+
+        private void OnGUI()
+        {
+            if (running)
+                return;
+
+            string message = sourceSelected
+                ? "Now tap the empty tube"
+                : "Tap the tube with marbles, then tap the empty tube";
+
+            var style = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = Mathf.Max(14, Screen.width / 30),
+                fontStyle = FontStyle.Bold
+            };
+            style.normal.textColor = Color.white;
+            GUI.Label(new Rect(12f, 18f, Screen.width - 24f, 54f), message, style);
         }
     }
 }
