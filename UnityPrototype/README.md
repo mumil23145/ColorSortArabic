@@ -1,38 +1,31 @@
 # ColorSortArabic Unity Vertical Slice
 
-This is an isolated prototype. It does not replace or modify the production Android/Kotlin app.
-
-## Purpose
-
-Validate whether Unity 6 + URP can deliver a more convincing glass-and-marble scene and smoother transfer animation on the target Android phone before any migration decision.
+This is an isolated Unity prototype. It does not replace or modify the production Android/Kotlin app.
 
 ## Editor baseline
 
-Unity 6.0.32f1, with the Universal Render Pipeline package declared in `Packages/manifest.json`.
+Unity 6.0.32f1 with URP 17.0.3. Open the `UnityPrototype` folder as a separate Unity project.
 
-Open the `UnityPrototype` folder as a separate Unity project. If the exact editor revision is not installed, install Unity 6.0.32f1 through Unity Hub or update `ProjectVersion.txt` deliberately and record the new revision.
+## Current prototype
 
-## Current prototype contents
+- Four glass-style tubes arranged for portrait play: three mixed tubes and one empty tube.
+- Twelve glossy marbles across three colors.
+- Select a source tube and then a destination tube. A move is valid only when the destination is empty or its top marble matches the moving marble, and the destination has free capacity.
+- Top-marble transfer uses a curved, eased animation with a short settling response.
+- An Undo button reverses the latest completed move with an animated return. The move history is kept for the current play session.
+- A basic solved-board check reports completion when every non-empty tube is full and contains one color.
 
-- Runtime-generated camera and warm/cool directional lighting.
-- Procedural stage, two open double-wall glass tube meshes with rolled torus rims and authored reflection streaks, plus four high-smoothness colored marbles.
-- Repeatedly move the top marble from the source tube into the target tube along a curved path, then give it a short damped settling response.
-- Each transfer reuses the existing marble object and stacks it at the next available target position; the demo reports when the source is empty or the target is full.
+## Visual direction and limitations
 
-## Important limitations
+The scene uses a procedural dark-walnut stage, warm/cool lighting, glossy marbles, double-wall tube meshes, rolled rims, and authored reflection streaks. The glass is an inexpensive transparency approximation, not physically refractive glass. The current UI is a prototype overlay, not a finished production interface.
 
-This is a first rendering/animation scaffold, not a finished game or validated APK. The initial glass uses a low-cost transparent material and does not implement physical refraction. The open tube and rolled rim are generated meshes and still need visual inspection for normals, transparency sorting, and proportions. The current interaction supports repeated transfers between two fixed tubes, with top-marble selection and a target capacity check. It is still a transfer sandbox rather than a color-sorting game: color-match rules, undo, move history, level completion logic, and multiple playable levels are not implemented yet.
+## Validation
 
-The first Unity Editor check should be followed by Android device profiling. Do not infer 60 FPS from Editor playback.
+The GitHub workflow checks project metadata and key source features, including color-match rules and undo. It is a static scaffold check; it does not compile C# in Unity or prove runtime behavior. The project still needs to be opened in the pinned Unity Editor, compiled, visually inspected, and built and tested on a physical Android device. Do not infer 60 FPS from Editor playback.
 
-## Automated checks
+## Remaining work
 
-The repository workflow `.github/workflows/unity-prototype-static.yml` validates the project manifest, pinned editor version, required source files, and key prototype features. This is a scaffold check only; it does not compile C# or replace a Unity Editor/Android build.
-
-## Next implementation steps
-
-1. Create a dedicated URP asset and configure the Forward renderer.
-2. Inspect and tune the generated open glass mesh and rolled rim in the Unity Editor.
-3. Add color-match move validation, undo, move history, and explicit game-state transitions on top of the repeated-transfer interaction.
-4. Add a comparison scene for low-cost glass versus a more expensive refraction treatment.
-5. Profile CPU/GPU frame time, memory, thermal behavior, and APK size on the target Android device.
+- Add restart and level progression, then improve the game UI and feedback.
+- Inspect tube mesh normals, transparency sorting, and proportions in Unity.
+- Compare the current mobile glass approximation with a more advanced rendering option.
+- Profile frame time, memory, thermal behavior, and APK size on the target Android device.
