@@ -129,78 +129,42 @@ private class SortView(ctx: Context) : View(ctx) {
         drawAmbientEffects(canvas)
         drawToolbar(canvas)
         if (won) drawWinOverlay(canvas)
-        if (page == 2 && (sparks.isNotEmpty() || selected >= 0)) postInvalidateOnAnimation()
+        if (page == 2) postInvalidateOnAnimation()
     }
 
     private fun drawWood(c: Canvas) {
-        val woodStops = when (level) {
-            1 -> intArrayOf(0xff16090b.toInt(), 0xff422019.toInt(), 0xff70402a.toInt(), 0xff3b1717.toInt(), 0xff16080b.toInt())
-            2 -> intArrayOf(0xff13090b.toInt(), 0xff39201a.toInt(), 0xff62402a.toInt(), 0xff321616.toInt(), 0xff12080a.toInt())
-            3, 4 -> intArrayOf(0xff100a10.toInt(), 0xff30202a.toInt(), 0xff55313a.toInt(), 0xff2b1522.toInt(), 0xff10080d.toInt())
-            5, 6 -> intArrayOf(0xff071019.toInt(), 0xff142b3a.toInt(), 0xff28516a.toInt(), 0xff152637.toInt(), 0xff080d18.toInt())
-            7, 8 -> intArrayOf(0xff100a19.toInt(), 0xff2b1838.toInt(), 0xff513052.toInt(), 0xff28142e.toInt(), 0xff0d0816.toInt())
-            9 -> intArrayOf(0xff17100a.toInt(), 0xff3d2918.toInt(), 0xff79502a.toInt(), 0xff3b2115.toInt(), 0xff160b08.toInt())
-            else -> intArrayOf(0xff17080b.toInt(), 0xff351318.toInt(), 0xff542326.toInt(), 0xff2c0d13.toInt(), 0xff16070a.toInt())
+        val w = width.toFloat(); val h = height.toFloat()
+        paint.shader = LinearGradient(0f, 0f, w, h, intArrayOf(0xff100609.toInt(), 0xff351318.toInt(), 0xff713b29.toInt(), 0xff48201d.toInt(), 0xff16070b.toInt()), floatArrayOf(0f, .30f, .52f, .76f, 1f), Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w, h, paint); paint.shader = null
+        paint.shader = RadialGradient(w * .5f, h * .48f, w * .92f, intArrayOf(0x66ffc17c, 0x35d8794e, 0x0f9d493b, 0x00000000), floatArrayOf(0f, .38f, .72f, 1f), Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w, h, paint); paint.shader = null
+        for (i in 0 until 6) {
+            val l = w * i / 6f; val r = w * (i + 1) / 6f
+            val colors = if (i % 2 == 0) intArrayOf(0x20f5ad79, 0x12551d19, 0x28f3a16c) else intArrayOf(0x12501c1c, 0x20d17b56, 0x16401819)
+            paint.shader = LinearGradient(l, 0f, r, 0f, colors, null, Shader.TileMode.CLAMP); c.drawRect(l, 0f, r, h, paint); paint.shader = null
+            paint.shader = LinearGradient(l, 0f, l + dp(5f), 0f, intArrayOf(0x00000000, 0x55300910, 0x00000000), null, Shader.TileMode.CLAMP); c.drawRect(l, 0f, l + dp(5f), h, paint); paint.shader = null
+            paint.color = 0x24ffbf83; c.drawLine(l + dp(7f), 0f, l + dp(7f), h, paint)
         }
-        paint.shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(),
-            woodStops, floatArrayOf(0f, .28f, .53f, .78f, 1f), Shader.TileMode.CLAMP)
-        c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
-        paint.shader = null
-
-        // Broad, soft amber light makes the center of the board feel illuminated.
-        paint.shader = RadialGradient(width * .5f, height * .40f, width * .86f,
-            intArrayOf(0x5affd29a, 0x28d56c45, 0x00000000), null, Shader.TileMode.CLAMP)
-        c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
-        paint.shader = null
-
-        val plankCount = 7
-        for (i in 0..plankCount) {
-            val x = width * i / plankCount
-            paint.shader = LinearGradient(x - 5f, 0f, x + 5f, 0f,
-                intArrayOf(0x00310e13, 0x665b2928, 0x33310e13), null, Shader.TileMode.CLAMP)
-            c.drawRect(x - 5f, 0f, x + 5f, height.toFloat(), paint)
-            paint.shader = null
-            paint.color = 0x227b3935
-            c.drawLine(x + 7f, 0f, x + 7f, height.toFloat(), paint)
+        for (i in 0 until 125) {
+            val x = (i * 47.31f + (i % 7) * 9f) % w; val y = (i * 113.7f + (i % 5) * 31f) % h
+            val len = h * (.035f + (i % 8) * .021f)
+            paint.color = when (i % 4) { 0 -> 0x25f8c18b; 1 -> 0x1c120709; 2 -> 0x1ba95b4d; else -> 0x18ffe0a4 }
+            paint.strokeWidth = if (i % 9 == 0) dp(1.5f) else dp(.65f)
+            val grain = Path().apply { moveTo(x, y); cubicTo(x + sin(i * .7).toFloat() * dp(4f), y + len * .28f, x + cos(i * .4).toFloat() * dp(3f), y + len * .72f, x, y + len) }; c.drawPath(grain, paint)
         }
-
-        // Long, irregular grain streaks and subtle knots, not a flat gradient.
-        for (i in 0 until 58) {
-            val x = (i * 83.7f + (i % 4) * 13f) % width
-            val y = (i * 137.3f) % height
-            val len = height * (.08f + (i % 5) * .045f)
-            paint.color = if (i % 3 == 0) 0x18f3b18a else 0x129b514b
-            paint.strokeWidth = if (i % 6 == 0) 2.2f else .8f
-            val curve = Path()
-            curve.moveTo(x, y)
-            curve.cubicTo(x + sin(i.toDouble()).toFloat() * 5f, y + len * .3f,
-                x - cos(i.toDouble()).toFloat() * 4f, y + len * .7f, x + 2f, y + len)
-            c.drawPath(curve, paint)
+        for (i in 0 until 9) {
+            val x = w * (.08f + (i % 4) * .28f); val y = h * (.14f + (i / 4) * .34f)
+            paint.color = 0x1e16080a; c.drawOval(x - dp(5f), y - dp(15f), x + dp(5f), y + dp(15f), paint)
+            paint.style = Paint.Style.STROKE; paint.strokeWidth = dp(1f); paint.color = 0x20ffc18a; c.drawOval(x - dp(3f), y - dp(10f), x + dp(3f), y + dp(10f), paint); paint.style = Paint.Style.FILL
         }
-        for (i in 0 until 18) {
-            val x = (i * 131f + 37f) % width
-            val y = (i * 197f + 80f) % height
-            paint.color = 0x16eaa16e
-            c.drawOval(x - 3f, y - 12f, x + 3f, y + 12f, paint)
-        }
-
-        // Ambient motes drift slowly through the warm spotlight.
         ambientPhase += .012f
-        for (i in 0 until 46) {
-            val x = (i * 97f + 31f + sin(ambientPhase + i) * 13f) % width
-            val baseY = (i * 173f + 60f) % (height * .88f)
-            val y = (baseY - (frame * (.12f + (i % 4) * .07f)) % (height * .88f) + height * .88f) % (height * .88f)
-            val twinkle = if ((frame / 18 + i) % 4 == 0) 0x99ffe0a2.toInt() else 0x36ffe0a2
-            paint.color = twinkle
-            c.drawCircle(x, y, if (i % 5 == 0) 2.2f else 1.05f, paint)
+        for (i in 0 until 52) {
+            val x = (i * 79f + 23f + sin(ambientPhase + i * .7f) * dp(15f)) % w
+            val baseY = (i * 151f + 47f) % (h * .88f); val y = (baseY - (frame * (.15f + (i % 4) * .08f)) % (h * .88f) + h * .88f) % (h * .88f)
+            val alpha = if ((frame / 16 + i) % 5 == 0) 0xb0 else 0x38; paint.color = (alpha shl 24) or 0x00ffe0a2; c.drawCircle(x, y, if (i % 7 == 0) dp(2f) else dp(.9f), paint)
         }
-        paint.shader = LinearGradient(0f, 0f, 0f, height.toFloat(),
-            intArrayOf(0x70000000, 0x00000000, 0x10000000, 0x85000000.toInt()),
-            floatArrayOf(0f, .28f, .7f, 1f), Shader.TileMode.CLAMP)
-        c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
-        paint.shader = null
+        paint.shader = RadialGradient(w * .5f, h * .48f, max(w, h) * .72f, intArrayOf(0x00000000, 0x08000000, 0x76000000), floatArrayOf(.48f, .76f, 1f), Shader.TileMode.CLAMP); c.drawRect(0f, 0f, w, h, paint); paint.shader = null
     }
-
     private fun text(c: Canvas, value: String, x: Float, y: Float, size: Float, color: Int, bold: Boolean = true) {
         paint.shader = null
         paint.color = color
