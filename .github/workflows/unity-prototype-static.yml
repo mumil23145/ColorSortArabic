@@ -1,0 +1,226 @@
+name: Unity Prototype Static Validation
+
+on:
+  push:
+    paths:
+      - "UnityPrototype/**"
+      - ".github/workflows/unity-prototype-static.yml"
+  pull_request:
+    paths:
+      - "UnityPrototype/**"
+      - ".github/workflows/unity-prototype-static.yml"
+  workflow_dispatch:
+
+jobs:
+  validate-project-scaffold:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate Unity project scaffold
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("UnityPrototype")
+          manifest_path = root / "Packages/manifest.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          urp = manifest.get("dependencies", {}).get("com.unity.render-pipelines.universal")
+          assert urp == "17.0.3", f"Unexpected URP package version: {urp}"
+
+          version = (root / "ProjectSettings/ProjectVersion.txt").read_text(encoding="utf-8")
+          assert "m_EditorVersion: 6000.0.32f1" in version
+
+          required = [
+              "Assets/Scripts/PrototypeBootstrap.cs",
+              "Assets/Scripts/MarbleTransferDemo.cs",
+              "Assets/Editor/PrototypeSceneSetup.cs",
+              "README.md",
+          ]
+          for relative in required:
+              path = root / relative
+              assert path.is_file() and path.stat().st_size > 100, f"Missing/empty file: {path}"
+
+          bootstrap = (root / required[0]).read_text(encoding="utf-8")
+          animation = (root / required[1]).read_text(encoding="utf-8")
+          assert "CreateTubeMesh" in bootstrap and "CreateTorusMesh" in bootstrap
+          assert "RuntimeInitializeOnLoadMethod" in bootstrap
+          assert "CreateGlassHighlight" in bootstrap
+          assert "MakeWalnutMaterial" in bootstrap
+          assert "Procedural Dark Walnut Grain" in bootstrap
+          assert "IEnumerator TransferTopMarble" in animation
+          assert "Input.GetMouseButtonDown" in animation
+          assert "SetParent(target, true)" in animation
+          assert "Stack<MoveRecord>" in animation
+          assert "UndoLastMove" in animation
+          assert "sourceLocalPosition" in animation
+          assert "InitialMarbleState" in animation
+          assert "initialState.Clear()" in animation
+          assert "private void RestartBoard()" in animation
+          assert "moveHistory.Clear()" in animation
+          assert '"    MOVES  " + moveHistory.Count' in animation
+          assert '"RESTART"' in animation
+          assert "moveHistory.Peek()" in animation
+          assert "SetSelectedSource(int index)" in animation
+          assert "AnimateSelectionHighlight()" in animation
+          assert "boardSolved || i == selectedSource" in animation
+          assert "Mathf.Sin(Time.time * 3.2f)" in animation
+          assert "flightStretch" in animation
+          assert "impactScale" in animation
+          assert "Undo mirrors the forward-flight stretch" in animation
+          assert "marble.localScale = originalScale;" in animation
+          assert "marble.localScale = originalScale;" in animation
+          assert "private int selectedSource = -1;" in animation
+          assert animation.count("selectedSource = -1;") == 1, "Selection resets must go through SetSelectedSource"
+          assert "selectionHighlights[i].SetActive(i == index)" in animation
+          assert "GameObject[] selectionHighlights" in animation
+          assert 'GUI.Button' in animation
+          assert 'EnsureUiStyles();' in animation
+          assert 'Screen.safeArea' in animation
+          assert 'IsPointerOverHud(Input.mousePosition)' in animation
+          assert 'private bool IsPointerOverHud(Vector2 screenPosition)' in animation
+          assert 'Screen.height - safeArea.yMin - 16f * scale - buttonHeight' in animation
+          assert 'CreateUiTexture' in animation
+          assert 'OnDestroy()' in animation
+          assert 'statusPanelStyle' in animation and 'actionButtonStyle' in animation
+          on_gui = animation.split('private void OnGUI()', 1)[1].split('private void EnsureUiStyles()', 1)[0]
+          assert 'new GUIStyle' not in on_gui, "GUI styles must be cached outside OnGUI"
+          assert 'new Texture2D' not in on_gui, "UI textures must not be allocated in OnGUI"
+          assert "FindTopMarble" in animation and "CountMarbles" in animation
+          assert "stackSpacing" in animation and "tubeCapacity" in animation
+          assert "SameMarbleColor" in animation and "IsBoardSolved" in animation
+          assert "private bool boardSolved;" in animation
+          assert "running || boardSolved || sceneCamera == null" in animation
+          assert "boardSolved = IsBoardSolved();" in animation
+          assert "boardSolved = false;" in animation
+          assert "Choose an empty tube or the same color" in animation
+          assert 'new GameObject($"Glass Tube {i + 1}")' in bootstrap and "int[,] layout" in bootstrap
+          assert "CreateSelectionHighlight" in bootstrap
+          assert "Selected Tube - Gold Halo" in bootstrap
+          assert 'SetColor("_EmissionColor"' in bootstrap
+          assert 'QualitySettings.antiAliasing = 4' in bootstrap
+          assert 'camera.allowMSAA = true' in bootstrap
+          assert 'Warm Stage Accent' in bootstrap and 'Brushed Champagne Tube Foot' in bootstrap
+          assert 'texture.SetPixels(pixels)' in bootstrap
+          assert 'texture.anisoLevel = 4' in bootstrap
+          assert 'No compatible lit shader was found' in bootstrap
+          assert 'No compatible glass shader was found' in bootstrap
+          assert "mover.Configure(tubes, 4, selectionHighlights, palette, levels)" in bootstrap
+          assert "private void AdvanceLevel()" in animation
+          assert "ApplyLevel(currentLevel)" in animation
+          assert '"NEXT"' in animation
+          assert '"LEVEL " + (currentLevel + 1) + " / " + levelLayouts.Length' in animation
+          assert "currentLevel + 1 < levelLayouts.Length" in animation
+          assert "renderer.sharedMaterial.color = marblePalette[colorIndex]" in animation
+          assert "private bool ValidateLevelLayouts()" in animation
+          assert "if (!ValidateLevelLayouts())" in animation
+          # Parse the exact C# layouts, then solve those layouts rather than a duplicate fixture.
+          import re
+          from collections import deque
+          levels_start = bootstrap.index("int[][] levels")
+          levels_end = bootstrap.index("mover.Configure", levels_start)
+          level_source = bootstrap[levels_start:levels_end]
+          flat_layouts = [
+              tuple(int(value.strip()) for value in match.split(","))
+              for match in re.findall(r"new\[\]\s*\{([^}]+)\}", level_source)
+          ]
+          assert len(flat_layouts) == 2, f"Expected 2 authored levels, found {len(flat_layouts)}"
+          levels = []
+          for flat in flat_layouts:
+              assert len(flat) == 16, f"Each level must define 16 tube slots, found {len(flat)}"
+              levels.append(tuple(
+                  tuple(value for value in flat[index:index + 4] if value >= 0)
+                  for index in range(0, 16, 4)
+              ))
+          expected_moves = (16, 18)
+          for level_number, initial in enumerate(levels, start=1):
+              queue = deque([(initial, 0)])
+              visited = {initial}
+              minimum_moves = None
+              while queue:
+                  state, depth = queue.popleft()
+                  if all(not tube or (len(tube) == 4 and len(set(tube)) == 1) for tube in state):
+                      minimum_moves = depth
+                      break
+                  for source_index, source in enumerate(state):
+                      if not source:
+                          continue
+                      color = source[-1]
+                      for target_index, target in enumerate(state):
+                          if source_index == target_index or len(target) >= 4:
+                              continue
+                          if target and target[-1] != color:
+                              continue
+                          next_state = list(state)
+                          next_state[source_index] = source[:-1]
+                          next_state[target_index] = target + (color,)
+                          next_state = tuple(next_state)
+                          if next_state not in visited:
+                              visited.add(next_state)
+                              queue.append((next_state, depth + 1))
+              assert minimum_moves == expected_moves[level_number - 1], (
+                  f"Level {level_number}: expected {expected_moves[level_number - 1]} moves, got {minimum_moves}"
+              )
+              print(f"Level {level_number} is solvable in {minimum_moves} legal moves.")
+
+          # Catch unmatched C# delimiters without pretending this replaces the Unity compiler.
+          def check_csharp_delimiters(source, filename):
+              pairs = {")": "(", "]": "[", "}": "{"}
+              stack = []
+              state = "code"
+              i = 0
+              line = 1
+              while i < len(source):
+                  ch = source[i]
+                  nxt = source[i + 1] if i + 1 < len(source) else ""
+                  if ch == "\n":
+                      line += 1
+                  if state == "line_comment":
+                      if ch == "\n":
+                          state = "code"
+                  elif state == "block_comment":
+                      if ch == "*" and nxt == "/":
+                          state = "code"
+                          i += 1
+                  elif state == "string":
+                      if ch == "\\":
+                          i += 1
+                      elif ch == '"':
+                          state = "code"
+                  elif state == "char":
+                      if ch == "\\":
+                          i += 1
+                      elif ch == "'":
+                          state = "code"
+                  else:
+                      if ch == "/" and nxt == "/":
+                          state = "line_comment"
+                          i += 1
+                      elif ch == "/" and nxt == "*":
+                          state = "block_comment"
+                          i += 1
+                      elif ch == '"':
+                          state = "string"
+                      elif ch == "'":
+                          state = "char"
+                      elif ch in "([{":
+                          stack.append((ch, line))
+                      elif ch in ")]}":
+                          assert stack and stack[-1][0] == pairs[ch], (
+                              f"{filename}:{line}: unmatched {ch}"
+                          )
+                          stack.pop()
+                  i += 1
+              assert state not in ("block_comment", "string", "char"), (
+                  f"{filename}: unterminated {state}"
+              )
+              assert not stack, f"{filename}: unclosed delimiters {stack[-3:]}"
+
+          for source_path in (root / "Assets").rglob("*.cs"):
+              check_csharp_delimiters(source_path.read_text(encoding="utf-8"), source_path)
+
+          print("Unity prototype scaffold checks passed.")
+          PY
