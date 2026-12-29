@@ -158,8 +158,14 @@ namespace ColorSortArabic.Prototype
             for (int i = 0; i < selectionHighlights.Length; i++)
             {
                 GameObject highlight = selectionHighlights[i];
-                if (highlight == null || !highlight.activeSelf) continue;
-                highlight.transform.localScale = Vector3.one * pulse;
+                if (highlight == null) continue;
+
+                // Celebrate a solved board by illuminating every tube; otherwise show only the selection.
+                bool shouldBeActive = boardSolved || i == selectedSource;
+                if (highlight.activeSelf != shouldBeActive)
+                    highlight.SetActive(shouldBeActive);
+                if (shouldBeActive)
+                    highlight.transform.localScale = Vector3.one * pulse;
             }
         }
 
