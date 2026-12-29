@@ -26,7 +26,7 @@ Unity 6.0.32f1 with URP 17.0.3. Open the `UnityPrototype` folder as a separate U
 - A solved board locks further tube moves while keeping Undo and Restart available; undo recalculates the solved state.
 - When the board is solved, all four tube halos pulse in gold as a clear completion cue; Undo returns the highlights to the normal selection state.
 - A basic solved-board check reports completion when every non-empty tube is full and contains one color.
-- Static validation runs breadth-first search over both authored level layouts and confirms shortest solutions of 16 and 18 legal moves.
+- Static validation parses the actual C# level arrays, checks the level-data structure, and runs breadth-first search against those exact layouts; the expected shortest solutions are 16 and 18 legal moves.
 
 ## Visual direction and limitations
 
