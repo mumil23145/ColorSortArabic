@@ -111,6 +111,7 @@ namespace ColorSortArabic.Prototype
             running = true;
             int targetCount = CountMarbles(target);
             Vector3 destination = target.position + new Vector3(0f, -1.34f + targetCount * stackSpacing, -0.12f);
+            Vector3 sourceLocalPosition = marble.localPosition;
             Vector3 p0 = marble.position;
             Vector3 p1 = (p0 + destination) * 0.5f + Vector3.up * arcHeight;
             float elapsed = 0f;
@@ -124,9 +125,8 @@ namespace ColorSortArabic.Prototype
                 yield return null;
             }
 
-            Vector3 originalLocalPosition = marble.localPosition;
             marble.SetParent(target, true);
-            moveHistory.Push(new MoveRecord { marble = marble, source = source, sourceLocalPosition = originalLocalPosition });
+            moveHistory.Push(new MoveRecord { marble = marble, source = source, sourceLocalPosition = sourceLocalPosition });
             const float settleDuration = 0.22f;
             float settleTime = 0f;
             while (settleTime < settleDuration)
@@ -164,7 +164,7 @@ namespace ColorSortArabic.Prototype
             marble.SetParent(record.source, true);
             marble.localPosition = record.sourceLocalPosition;
             running = false;
-            statusMessage = "Last move undone";
+            statusMessage = IsBoardSolved() ? "All colors are sorted" : "Last move undone";
         }
 
         private bool IsBoardSolved()
