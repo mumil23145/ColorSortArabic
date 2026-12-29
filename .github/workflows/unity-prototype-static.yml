@@ -92,6 +92,13 @@ jobs:
           assert "CreateSelectionHighlight" in bootstrap
           assert "Selected Tube - Gold Halo" in bootstrap
           assert 'SetColor("_EmissionColor"' in bootstrap
+          assert 'QualitySettings.antiAliasing = 4' in bootstrap
+          assert 'camera.allowMSAA = true' in bootstrap
+          assert 'Warm Stage Accent' in bootstrap and 'Brushed Champagne Tube Foot' in bootstrap
+          assert 'texture.SetPixels(pixels)' in bootstrap
+          assert 'texture.anisoLevel = 4' in bootstrap
+          assert 'No compatible lit shader was found' in bootstrap
+          assert 'No compatible glass shader was found' in bootstrap
           assert "mover.Configure(tubes, 4, selectionHighlights)" in bootstrap
           print("Unity prototype scaffold checks passed.")
           PY
