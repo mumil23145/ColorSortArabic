@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ColorSortArabic.Prototype
@@ -17,6 +18,14 @@ namespace ColorSortArabic.Prototype
         private bool running;
         private Camera sceneCamera;
         private string statusMessage = "Tap a tube, then choose a matching or empty tube";
+        private readonly Stack<MoveRecord> moveHistory = new Stack<MoveRecord>();
+
+        private sealed class MoveRecord
+        {
+            public Transform marble;
+            public Transform source;
+            public Vector3 sourceLocalPosition;
+        }
 
         public void Configure(Transform[] boardTubes, int capacity)
         {
@@ -115,7 +124,9 @@ namespace ColorSortArabic.Prototype
                 yield return null;
             }
 
+            Vector3 originalLocalPosition = marble.localPosition;
             marble.SetParent(target, true);
+            moveHistory.Push(new MoveRecord { marble = marble, source = source, sourceLocalPosition = originalLocalPosition });
             const float settleDuration = 0.22f;
             float settleTime = 0f;
             while (settleTime < settleDuration)
@@ -129,6 +140,31 @@ namespace ColorSortArabic.Prototype
             marble.position = destination;
             running = false;
             statusMessage = IsBoardSolved() ? "Excellent! All colors are sorted" : "Move the top marble to a matching or empty tube";
+        }
+
+        private IEnumerator UndoLastMove()
+        {
+            if (running || moveHistory.Count == 0) yield break;
+            MoveRecord record = moveHistory.Pop();
+            if (record.marble == null || record.source == null) yield break;
+            running = true;
+            Transform marble = record.marble;
+            Vector3 start = marble.position;
+            Vector3 destination = record.source.TransformPoint(record.sourceLocalPosition);
+            Vector3 control = (start + destination) * 0.5f + Vector3.up * arcHeight;
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float inverse = 1f - t;
+                marble.position = inverse * inverse * start + 2f * inverse * t * control + t * t * destination;
+                yield return null;
+            }
+            marble.SetParent(record.source, true);
+            marble.localPosition = record.sourceLocalPosition;
+            running = false;
+            statusMessage = "Last move undone";
         }
 
         private bool IsBoardSolved()
@@ -196,6 +232,10 @@ namespace ColorSortArabic.Prototype
             };
             style.normal.textColor = Color.white;
             GUI.Label(new Rect(12f, 18f, Screen.width - 24f, 62f), statusMessage, style);
+            GUI.enabled = moveHistory.Count > 0 && !running;
+            if (GUI.Button(new Rect(Screen.width * 0.34f, Screen.height - 76f, Screen.width * 0.32f, 52f), "UNDO"))
+                StartCoroutine(UndoLastMove());
+            GUI.enabled = true;
         }
     }
 }
