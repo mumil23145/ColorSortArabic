@@ -14,7 +14,7 @@ class SortView(ctx:Context):View(ctx){
  private val palette=intArrayOf(0xffed5260.toInt(),0xff42a5f5.toInt(),0xffffc247.toInt(),0xff4bc78b.toInt(),0xffb47bea.toInt(),0xff27c4c9.toInt(),0xffff8848.toInt(),0xffec78b8.toInt(),0xff9ba9b8.toInt(),0xffb4d44a.toInt(),0xff92705e.toInt(),0xff7885dc.toInt())
  private val pref=ctx.getSharedPreferences("progress",0);private val tone=ToneGenerator(3,60);private val p=Paint(3)
  private var page=0;private var level=0;private var tubes= mutableListOf<MutableList<Int>>();private var selected=-1;private var moves=0;private var won=false;private var muted=false;private val history= mutableListOf<Triple<Int,Int,Int>>();private var hint=""
- init{start(0)}
+ init{setLayerType(View.LAYER_TYPE_SOFTWARE,null);start(0)}
  private fun start(n:Int){level=n;val (k,cap)=specs[n]
   // Deal a fully mixed, count-balanced board directly from a shuffled deck.
   // Two empty tubes are kept as buffers, so every generated board remains solvable.
@@ -56,11 +56,12 @@ class SortView(ctx:Context):View(ctx){
  }
  private fun winCheck(){val ok=tubes.all{it.isEmpty()||(it.size==specs[level].second&&it.all{v->v==it.first()})};if(ok){won=true;val star=if(moves<specs[level].first*3)3 else if(moves<specs[level].first*6)2 else 1;pref.edit().putInt("open",max(pref.getInt("open",0),min(9,level+1))).putInt("star$level",max(pref.getInt("star$level",0),star)).apply();if(!muted)tone.startTone(ToneGenerator.TONE_PROP_ACK,500)}}
  override fun onDraw(c:Canvas){super.onDraw(c)
- // Warm dark walnut background with hand-drawn vertical grain.
- p.shader=LinearGradient(0f,0f,width.toFloat(),height.toFloat(),0xff160b12.toInt(),0xff4a1720.toInt(),Shader.TileMode.CLAMP);c.drawRect(0f,0f,width.toFloat(),height.toFloat(),p);p.shader=null
+ // Rich walnut game-room background: warm radial light, dark vignette and fine wood grain.
+ p.shader=LinearGradient(0f,0f,width.toFloat(),height.toFloat(),intArrayOf(0xff19090e.toInt(),0xff42151e.toInt(),0xff210b13.toInt()),null,Shader.TileMode.CLAMP);c.drawRect(0f,0f,width.toFloat(),height.toFloat(),p);p.shader=null
+ val glow=Paint(3);glow.shader=RadialGradient(width*.5f,height*.48f,width*.78f,intArrayOf(0x33ff9a70,0x12c45b55,0x00000000),null,Shader.TileMode.CLAMP);c.drawRect(0f,0f,width.toFloat(),height.toFloat(),glow);glow.shader=null
  val wood=Paint(3);wood.strokeWidth=1.2f
- for(i in 0..34){val x=(i*53f+17f)%width;wood.color=if(i%3==0)0x229d5360 else 0x186d3440;c.drawLine(x,0f,x+(sin(i*1.7)*10f).toFloat(),height.toFloat(),wood)}
- val shade=Paint(3);shade.shader=LinearGradient(0f,0f,0f,height.toFloat(),0x55000000,0x08000000,Shader.TileMode.CLAMP);c.drawRect(0f,0f,width.toFloat(),height.toFloat(),shade);shade.shader=null
+ for(i in 0..46){val x=(i*43f+17f)%width;wood.color=if(i%3==0)0x249d5360 else 0x186d3440;c.drawLine(x,0f,x+(sin(i*1.7)*10f).toFloat(),height.toFloat(),wood)}
+ val shade=Paint(3);shade.shader=LinearGradient(0f,0f,0f,height.toFloat(),0x66000000,0x08000000,Shader.TileMode.CLAMP);c.drawRect(0f,0f,width.toFloat(),height.toFloat(),shade);shade.shader=null
  fun label(s:String,x:Float,y:Float,size:Float,col:Int=Color.WHITE){p.color=col;p.textSize=size;p.textAlign=Paint.Align.CENTER;p.typeface=Typeface.DEFAULT_BOLD;c.drawText(s,x,y,p)}
  fun button(s:String,l:Float,t:Float,r:Float,b:Float){p.color=0xff55252a.toInt();c.drawRoundRect(l,t+3,r,b+3,15f,15f,p);p.color=0xffa85b48.toInt();c.drawRoundRect(l,t,r,b,15f,15f,p);p.style=Paint.Style.STROKE;p.strokeWidth=1.5f;p.color=0xffffc49a.toInt();c.drawRoundRect(l,t,r,b,15f,15f,p);p.style=Paint.Style.FILL;label(s,(l+r)/2,(t+b)/2+6,15f,0xffffead9.toInt())}
  if(page==0){label("فرز الكرات الملونة",width/2f,height*.36f,34f);label("لعبة ذكاء عربية",width/2f,height*.43f,18f);button("ابدأ اللعب",width*.2f,height*.54f,width*.8f,height*.64f);return}
@@ -69,20 +70,28 @@ class SortView(ctx:Context):View(ctx){
  val rects=tubeRects()
  rects.forEachIndexed{i,rect->
   val x=rect.centerX();val y=rect.top;val tw=rect.width();val th=rect.height()
-  // Warm glass glow, rim and inner reflection.
-  p.style=Paint.Style.STROKE;p.strokeWidth=if(i==selected)8f else 5f
+  // Soft cast shadow behind the glass.
+  p.style=Paint.Style.FILL;p.color=0x66000000;c.drawRoundRect(rect.left+3,y+5,rect.right+3,rect.bottom+5,tw*.23f,tw*.23f,p)
+  // Subtle tinted glass body and luminous double rim.
+  p.shader=LinearGradient(rect.left,y,rect.right,y,intArrayOf(0x2279d9ed,0x0879d9ed,0x3379d9ed),null,Shader.TileMode.CLAMP)
+  c.drawRoundRect(rect,tw*.23f,tw*.23f,p);p.shader=null
+  p.style=Paint.Style.STROKE;p.strokeWidth=if(i==selected)10f else 7f
   p.color=if(i==selected)0x66ffd36b else 0x44ffb58e
-  c.drawRoundRect(rect.left-3,y-3,rect.right+3,rect.bottom+3,tw*.22f,tw*.22f,p)
-  p.strokeWidth=if(i==selected)3.5f else 2.4f
-  p.color=if(i==selected)0xffffd36b.toInt() else 0xffffdfcf.toInt()
-  c.drawRoundRect(rect,tw*.22f,tw*.22f,p);p.style=Paint.Style.FILL
-  p.color=0x55ffffff;c.drawLine(rect.left+5,y+10,rect.left+5,rect.bottom-10,p)
+  c.drawRoundRect(rect.left-3,y-3,rect.right+3,rect.bottom+3,tw*.23f,tw*.23f,p)
+  p.strokeWidth=if(i==selected)4f else 2.8f;p.color=if(i==selected)0xffffdf83.toInt() else 0xffffd9c4.toInt()
+  c.drawRoundRect(rect,tw*.23f,tw*.23f,p);p.style=Paint.Style.FILL
+  p.shader=LinearGradient(rect.left,y,rect.left+tw*.28f,y,0x88ffffff.toInt(),0x00ffffff,Shader.TileMode.CLAMP)
+  c.drawRoundRect(rect.left+4,y+8,rect.left+tw*.22f,rect.bottom-8,tw*.12f,tw*.12f,p);p.shader=null
+  p.color=0x55ffffff;c.drawLine(rect.left+tw*.13f,y+12,rect.left+tw*.13f,rect.bottom-12,p)
   tubes[i].forEachIndexed{j,col->
    val r=min(tw*.37f,(th-22f)/(specs[level].second*2.18f))
    val by=rect.bottom-10-r-j*(r*2+2)
-   p.shader=RadialGradient(x-r*.34f,by-r*.42f,r*1.55f,intArrayOf(0xfffff5df.toInt(),palette[col],0xff49212b.toInt()),floatArrayOf(0f,.48f,1f),Shader.TileMode.CLAMP)
+   // Sphere shadow, rich radial color, specular highlight and tiny sparkle.
+   p.color=0x66000000;c.drawCircle(x+1.5f,by+2.5f,r,p)
+   p.shader=RadialGradient(x-r*.38f,by-r*.48f,r*1.7f,intArrayOf(0xfffff5df.toInt(),Color.luminance(palette[col]).let{palette[col]},0xff32151e.toInt()),floatArrayOf(0f,.48f,1f),Shader.TileMode.CLAMP)
    c.drawCircle(x,by,r,p);p.shader=null
-   p.color=0x99ffffff.toInt();c.drawOval(x-r*.55f,by-r*.72f,x-r*.18f,by-r*.42f,p)
+   p.color=0xbaffffff.toInt();c.drawOval(x-r*.57f,by-r*.72f,x-r*.18f,by-r*.43f,p)
+   p.color=0x66ffffff;c.drawCircle(x+r*.48f,by+r*.42f,max(1.5f,r*.09f),p)
   }
  }
  val by=height-104f;button("تراجع",width*.03f,by,width*.25f,by+48);button("تلميح",width*.27f,by,width*.49f,by+48);button("إعادة",width*.51f,by,width*.73f,by+48);button(if(muted)"الصوت" else "كتم",width*.75f,by,width*.97f,by+48);label(if(won)"أحسنت! اضغط للمتابعة" else hint.ifEmpty{"اختر أنبوباً ثم أنبوباً آخر"},width/2f,height-30f,14f,0xffdbe9f5.toInt())
