@@ -132,15 +132,23 @@ private class SortView(ctx: Context) : View(ctx) {
     }
 
     private fun drawWood(c: Canvas) {
+        val woodStops = when (level) {
+            1 -> intArrayOf(0xff16090b.toInt(), 0xff422019.toInt(), 0xff70402a.toInt(), 0xff3b1717.toInt(), 0xff16080b.toInt())
+            2 -> intArrayOf(0xff13090b.toInt(), 0xff39201a.toInt(), 0xff62402a.toInt(), 0xff321616.toInt(), 0xff12080a.toInt())
+            3, 4 -> intArrayOf(0xff100a10.toInt(), 0xff30202a.toInt(), 0xff55313a.toInt(), 0xff2b1522.toInt(), 0xff10080d.toInt())
+            5, 6 -> intArrayOf(0xff071019.toInt(), 0xff142b3a.toInt(), 0xff28516a.toInt(), 0xff152637.toInt(), 0xff080d18.toInt())
+            7, 8 -> intArrayOf(0xff100a19.toInt(), 0xff2b1838.toInt(), 0xff513052.toInt(), 0xff28142e.toInt(), 0xff0d0816.toInt())
+            9 -> intArrayOf(0xff17100a.toInt(), 0xff3d2918.toInt(), 0xff79502a.toInt(), 0xff3b2115.toInt(), 0xff160b08.toInt())
+            else -> intArrayOf(0xff17080b.toInt(), 0xff351318.toInt(), 0xff542326.toInt(), 0xff2c0d13.toInt(), 0xff16070a.toInt())
+        }
         paint.shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(),
-            intArrayOf(0xff17080b.toInt(), 0xff351318.toInt(), 0xff542326.toInt(), 0xff2c0d13.toInt(), 0xff16070a.toInt()),
-            floatArrayOf(0f, .28f, .53f, .78f, 1f), Shader.TileMode.CLAMP)
+            woodStops, floatArrayOf(0f, .28f, .53f, .78f, 1f), Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
         paint.shader = null
 
         // Broad, soft amber light makes the center of the board feel illuminated.
-        paint.shader = RadialGradient(width * .5f, height * .43f, width * .78f,
-            intArrayOf(0x4dffbd78, 0x22d56c45, 0x00000000), null, Shader.TileMode.CLAMP)
+        paint.shader = RadialGradient(width * .5f, height * .40f, width * .86f,
+            intArrayOf(0x5affd29a, 0x28d56c45, 0x00000000), null, Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
         paint.shader = null
 
