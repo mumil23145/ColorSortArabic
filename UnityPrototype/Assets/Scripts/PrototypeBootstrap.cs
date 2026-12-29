@@ -18,7 +18,7 @@ namespace ColorSortArabic.Prototype
 
         [Header("Scene")]
         [SerializeField] private int marbleCount = 4;
-        [SerializeField] private float tubeHeight = 3.6f;
+        [SerializeField] private float tubeHeight = 3.3f;
         [SerializeField] private float tubeRadius = 0.72f;
 
         private void Start()
@@ -61,7 +61,7 @@ namespace ColorSortArabic.Prototype
 
             var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.name = "Dark Walnut Stage";
-            floor.transform.position = new Vector3(0f, -2.65f, 0.3f);
+            floor.transform.position = new Vector3(0f, -2.0f, 0.3f);
             floor.transform.localScale = new Vector3(12f, 0.25f, 3f);
             floor.GetComponent<Renderer>().material = MakeLitMaterial(
                 new Color(0.16f, 0.065f, 0.045f), 0.18f, 0.32f);
@@ -92,7 +92,7 @@ namespace ColorSortArabic.Prototype
             {
                 var marble = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 marble.name = $"Marble {i + 1}";
-                marble.transform.position = new Vector3(-1.12f, -1.48f + i * 0.70f, -0.12f);
+                marble.transform.position = new Vector3(-1.12f, -1.54f + i * 0.64f, -0.12f);
                 marble.transform.localScale = Vector3.one * 0.62f;
                 marble.GetComponent<Renderer>().material =
                     MakeLitMaterial(palette[i % palette.Length], 0.72f, 0.92f);
@@ -102,7 +102,7 @@ namespace ColorSortArabic.Prototype
 
             var mover = gameObject.AddComponent<MarbleTransferDemo>();
             mover.Configure(movingMarble, sourceTube.transform, targetTube.transform,
-                new Vector3(1.12f, -1.48f, -0.12f));
+                new Vector3(1.12f, -1.54f, -0.12f));
         }
 
         private void AddTubeHitCollider(Transform tube)
