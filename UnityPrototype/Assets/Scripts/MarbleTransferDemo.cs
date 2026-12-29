@@ -81,6 +81,12 @@ namespace ColorSortArabic.Prototype
             }
             allMarbles = new Transform[initialState.Count];
             for (int i = 0; i < initialState.Count; i++) allMarbles[i] = initialState[i].marble;
+            if (!ValidateLevelLayouts())
+            {
+                statusMessage = "Level data is invalid - check the authored layouts";
+                Debug.LogError(statusMessage, this);
+                return;
+            }
             ApplyLevel(currentLevel);
         }
 
@@ -334,9 +340,37 @@ namespace ColorSortArabic.Prototype
             statusMessage = "Level restarted - sort all colors";
         }
 
+        private bool ValidateLevelLayouts()
+        {
+            if (tubes == null || marblePalette == null || marblePalette.Length == 0 ||
+                levelLayouts == null || levelLayouts.Length == 0 || allMarbles == null)
+                return false;
+
+            int expectedMarbles = tubes.Length * tubeCapacity - tubeCapacity;
+            if (allMarbles.Length != expectedMarbles) return false;
+
+            foreach (int[] layout in levelLayouts)
+            {
+                if (layout == null || layout.Length != tubes.Length * tubeCapacity) return false;
+                int[] colorCounts = new int[marblePalette.Length];
+                int marbleCount = 0;
+                foreach (int colorIndex in layout)
+                {
+                    if (colorIndex < 0) continue;
+                    if (colorIndex >= marblePalette.Length) return false;
+                    colorCounts[colorIndex]++;
+                    marbleCount++;
+                }
+                if (marbleCount != expectedMarbles) return false;
+                for (int i = 0; i < colorCounts.Length; i++)
+                    if (colorCounts[i] != tubeCapacity) return false;
+            }
+            return true;
+        }
+
         private void ApplyLevel(int level)
         {
-            if (allMarbles == null || levelLayouts == null || level < 0 || level >= levelLayouts.Length) return;
+            if (!ValidateLevelLayouts() || level < 0 || level >= levelLayouts.Length) return;
             initialState.Clear();
             int marbleIndex = 0;
             int[] layout = levelLayouts[level];
@@ -347,7 +381,6 @@ namespace ColorSortArabic.Prototype
                 {
                     int colorIndex = layout[tubeIndex * tubeCapacity + slot];
                     if (colorIndex < 0) continue;
-                    if (marbleIndex >= allMarbles.Length || colorIndex >= marblePalette.Length) return;
                     Transform marble = allMarbles[marbleIndex++];
                     marble.SetParent(tubes[tubeIndex], false);
                     marble.localPosition = new Vector3(0f, -1.34f + count * stackSpacing, -0.12f);
