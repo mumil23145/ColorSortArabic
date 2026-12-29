@@ -1,0 +1,54 @@
+name: Unity Prototype Static Validation
+
+on:
+  push:
+    paths:
+      - "UnityPrototype/**"
+      - ".github/workflows/unity-prototype-static.yml"
+  pull_request:
+    paths:
+      - "UnityPrototype/**"
+      - ".github/workflows/unity-prototype-static.yml"
+  workflow_dispatch:
+
+jobs:
+  validate-project-scaffold:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate Unity project scaffold
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("UnityPrototype")
+          manifest_path = root / "Packages/manifest.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          urp = manifest.get("dependencies", {}).get("com.unity.render-pipelines.universal")
+          assert urp == "17.0.3", f"Unexpected URP package version: {urp}"
+
+          version = (root / "ProjectSettings/ProjectVersion.txt").read_text(encoding="utf-8")
+          assert "m_EditorVersion: 6000.0.32f1" in version
+
+          required = [
+              "Assets/Scripts/PrototypeBootstrap.cs",
+              "Assets/Scripts/MarbleTransferDemo.cs",
+              "Assets/Editor/PrototypeSceneSetup.cs",
+              "README.md",
+          ]
+          for relative in required:
+              path = root / relative
+              assert path.is_file() and path.stat().st_size > 100, f"Missing/empty file: {path}"
+
+          bootstrap = (root / required[0]).read_text(encoding="utf-8")
+          animation = (root / required[1]).read_text(encoding="utf-8")
+          assert "CreateTubeMesh" in bootstrap and "CreateTorusMesh" in bootstrap
+          assert "RuntimeInitializeOnLoadMethod" in bootstrap
+          assert "IEnumerator Transfer" in animation
+          assert "Vector3.Lerp" in animation
+          print("Unity prototype scaffold checks passed.")
+          PY
