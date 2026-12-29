@@ -13,6 +13,7 @@ Unity 6.0.32f1 with URP 17.0.3. Open the `UnityPrototype` folder as a separate U
 - Select a source tube and then a destination tube. A gold halo marks the selected tube. A move is valid only when the destination is empty or its top marble matches the moving marble, and the destination has free capacity.
 - The selected-tube halo has a restrained pulse and a warm emissive accent to make selection easier to read without changing the glass tube itself.
 - Marble transfers include a subtle stretch while airborne and a damped scale response on landing; the original marble scale is restored after the animation.
+- Undo uses the same restrained airborne stretch as a forward transfer and restores the marble scale at the source, keeping motion consistent in both directions.
 - Top-marble transfer uses a curved, eased animation with a short settling response.
 - An Undo button reverses the latest completed move with an animated return.
 - Restart restores the current level layout, clears move history, and cancels the current selection. The NEXT button becomes available only after the current level is solved.
