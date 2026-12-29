@@ -56,5 +56,9 @@ jobs:
           assert "SetParent(targetTube, true)" in animation
           assert "FindTopMarble" in animation and "CountMarbles" in animation
           assert "stackSpacing" in animation and "tubeCapacity" in animation
+          assert "SameMarbleColor" in animation and "IsBoardSolved" in animation
+          assert "Choose an empty tube or the same color" in animation
+          assert "Glass Tube 4" in bootstrap and "int[,] layout" in bootstrap
+          assert "mover.Configure(tubes, 4)" in bootstrap
           print("Unity prototype scaffold checks passed.")
           PY
