@@ -66,9 +66,15 @@ namespace ColorSortArabic.Prototype
             floor.GetComponent<Renderer>().material = MakeLitMaterial(
                 new Color(0.16f, 0.065f, 0.045f), 0.18f, 0.32f);
 
-            var tubeRoot = new GameObject("Glass Tube");
-            tubeRoot.transform.position = new Vector3(0f, -0.2f, 0f);
-            BuildTube(tubeRoot.transform);
+            // Two tubes are kept inside the portrait camera frustum.
+            // The left tube starts filled; the right tube starts empty.
+            var sourceTube = new GameObject("Source Glass Tube");
+            sourceTube.transform.position = new Vector3(-1.12f, -0.2f, 0f);
+            BuildTube(sourceTube.transform);
+
+            var targetTube = new GameObject("Target Glass Tube");
+            targetTube.transform.position = new Vector3(1.12f, -0.2f, 0f);
+            BuildTube(targetTube.transform);
 
             var palette = new[]
             {
@@ -78,19 +84,20 @@ namespace ColorSortArabic.Prototype
                 new Color(0.95f, 0.12f, 0.10f)
             };
 
+            Transform movingMarble = null;
             for (int i = 0; i < marbleCount; i++)
             {
                 var marble = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 marble.name = $"Marble {i + 1}";
-                marble.transform.position = new Vector3(0f, -1.55f + i * 0.72f, -0.12f);
-                marble.transform.localScale = Vector3.one * 0.64f;
+                marble.transform.position = new Vector3(-1.12f, -1.48f + i * 0.70f, -0.12f);
+                marble.transform.localScale = Vector3.one * 0.62f;
                 marble.GetComponent<Renderer>().material =
-                    MakeLitMaterial(palette[i % palette.Length], 0.72f, 0.88f);
+                    MakeLitMaterial(palette[i % palette.Length], 0.72f, 0.92f);
+                if (i == marbleCount - 1) movingMarble = marble.transform;
             }
 
             var mover = gameObject.AddComponent<MarbleTransferDemo>();
-            mover.Configure(new Vector3(-3.1f, -1.35f, -0.12f),
-                new Vector3(3.1f, -1.35f, -0.12f));
+            mover.Configure(movingMarble, new Vector3(1.12f, -1.48f, -0.12f));
         }
 
         private void BuildTube(Transform parent)
@@ -180,8 +187,8 @@ namespace ColorSortArabic.Prototype
                     int d = i * minorSegments + nj;
                     int cc = ni * minorSegments + nj;
                     int t = (i * minorSegments + j) * 6;
-                    triangles[t] = a; triangles[t + 1] = b; triangles[t + 2] = cc;
-                    triangles[t + 3] = a; triangles[t + 4] = cc; triangles[t + 5] = d;
+                    triangles[t] = a; triangles[t + 1] = cc; triangles[t + 2] = b;
+                    triangles[t + 3] = a; triangles[t + 4] = d; triangles[t + 5] = cc;
                 }
             }
             mesh.vertices = vertices;
