@@ -148,22 +148,22 @@ jobs:
               while i < len(source):
                   ch = source[i]
                   nxt = source[i + 1] if i + 1 < len(source) else ""
-                  if ch == "\\n":
+                  if ch == "\n":
                       line += 1
                   if state == "line_comment":
-                      if ch == "\\n":
+                      if ch == "\n":
                           state = "code"
                   elif state == "block_comment":
                       if ch == "*" and nxt == "/":
                           state = "code"
                           i += 1
                   elif state == "string":
-                      if ch == "\\\\":
+                      if ch == "\\":
                           i += 1
                       elif ch == '"':
                           state = "code"
                   elif state == "char":
-                      if ch == "\\\\":
+                      if ch == "\\":
                           i += 1
                       elif ch == "'":
                           state = "code"
