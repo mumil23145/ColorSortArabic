@@ -65,6 +65,8 @@ jobs:
           assert '"RESTART"' in animation
           assert "moveHistory.Peek()" in animation
           assert "SetSelectedSource(int index)" in animation
+          assert "AnimateSelectionHighlight()" in animation
+          assert "Mathf.Sin(Time.time * 3.2f)" in animation
           assert "private int selectedSource = -1;" in animation
           assert animation.count("selectedSource = -1;") == 1, "Selection resets must go through SetSelectedSource"
           assert "selectionHighlights[i].SetActive(i == index)" in animation
@@ -77,6 +79,7 @@ jobs:
           assert 'new GameObject($"Glass Tube {i + 1}")' in bootstrap and "int[,] layout" in bootstrap
           assert "CreateSelectionHighlight" in bootstrap
           assert "Selected Tube - Gold Halo" in bootstrap
+          assert 'SetColor("_EmissionColor"' in bootstrap
           assert "mover.Configure(tubes, 4, selectionHighlights)" in bootstrap
           print("Unity prototype scaffold checks passed.")
           PY
