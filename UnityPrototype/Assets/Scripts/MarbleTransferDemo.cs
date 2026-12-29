@@ -34,7 +34,6 @@ namespace ColorSortArabic.Prototype
         private Texture2D buttonTexture;
         private Texture2D buttonHoverTexture;
         private Texture2D buttonActiveTexture;
-        private Texture2D buttonDisabledTexture;
 
         private sealed class InitialMarbleState
         {
@@ -470,7 +469,6 @@ namespace ColorSortArabic.Prototype
             buttonTexture = CreateUiTexture(new Color(0.55f, 0.34f, 0.12f, 0.96f));
             buttonHoverTexture = CreateUiTexture(new Color(0.72f, 0.48f, 0.19f, 1f));
             buttonActiveTexture = CreateUiTexture(new Color(0.38f, 0.23f, 0.09f, 1f));
-            buttonDisabledTexture = CreateUiTexture(new Color(0.20f, 0.19f, 0.17f, 0.75f));
 
             statusPanelStyle = new GUIStyle(GUI.skin.box);
             statusPanelStyle.normal.background = panelTexture;
@@ -504,11 +502,9 @@ namespace ColorSortArabic.Prototype
             actionButtonStyle.hover.background = buttonHoverTexture;
             actionButtonStyle.active.background = buttonActiveTexture;
             actionButtonStyle.focused.background = buttonTexture;
-            actionButtonStyle.disabled.background = buttonDisabledTexture;
             actionButtonStyle.normal.textColor = new Color(1f, 0.91f, 0.72f);
             actionButtonStyle.hover.textColor = Color.white;
             actionButtonStyle.active.textColor = Color.white;
-            actionButtonStyle.disabled.textColor = new Color(0.62f, 0.59f, 0.54f);
         }
 
         private static Texture2D CreateUiTexture(Color color)
@@ -531,7 +527,6 @@ namespace ColorSortArabic.Prototype
             if (buttonTexture != null) Destroy(buttonTexture);
             if (buttonHoverTexture != null) Destroy(buttonHoverTexture);
             if (buttonActiveTexture != null) Destroy(buttonActiveTexture);
-            if (buttonDisabledTexture != null) Destroy(buttonDisabledTexture);
         }
     }
 }
