@@ -58,7 +58,7 @@ jobs:
           assert "stackSpacing" in animation and "tubeCapacity" in animation
           assert "SameMarbleColor" in animation and "IsBoardSolved" in animation
           assert "Choose an empty tube or the same color" in animation
-          assert "Glass Tube 4" in bootstrap and "int[,] layout" in bootstrap
+          assert 'new GameObject($"Glass Tube {i + 1}")' in bootstrap and "int[,] layout" in bootstrap
           assert "mover.Configure(tubes, 4)" in bootstrap
           print("Unity prototype scaffold checks passed.")
           PY
