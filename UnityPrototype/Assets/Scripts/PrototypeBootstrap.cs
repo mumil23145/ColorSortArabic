@@ -67,43 +67,49 @@ namespace ColorSortArabic.Prototype
             floor.transform.localScale = new Vector3(12f, 0.25f, 3f);
             floor.GetComponent<Renderer>().material = MakeWalnutMaterial();
 
-            // Two tubes are kept inside the portrait camera frustum.
-            // The left tube starts filled; the right tube starts empty.
-            var sourceTube = new GameObject("Source Glass Tube");
-            sourceTube.transform.position = new Vector3(-1.12f, -0.2f, 0f);
-            BuildTube(sourceTube.transform);
-
-            var targetTube = new GameObject("Target Glass Tube");
-            targetTube.transform.position = new Vector3(1.12f, -0.2f, 0f);
-            BuildTube(targetTube.transform);
-
-            AddTubeHitCollider(sourceTube.transform);
-            AddTubeHitCollider(targetTube.transform);
+            // Four tubes form a compact portrait sorting board: three mixed tubes and one empty tube.
+            var tubes = new Transform[4];
+            Vector3[] tubePositions =
+            {
+                new Vector3(-1.05f, 1.85f, 0f),
+                new Vector3(1.05f, 1.85f, 0f),
+                new Vector3(-1.05f, -1.85f, 0f),
+                new Vector3(1.05f, -1.85f, 0f)
+            };
+            for (int i = 0; i < tubes.Length; i++)
+            {
+                var tube = new GameObject($"Glass Tube {i + 1}");
+                tube.transform.position = tubePositions[i];
+                BuildTube(tube.transform);
+                AddTubeHitCollider(tube.transform);
+                tubes[i] = tube.transform;
+            }
 
             var palette = new[]
             {
                 new Color(0.42f, 0.12f, 0.92f),
                 new Color(0.08f, 0.48f, 1f),
-                new Color(1f, 0.62f, 0.06f),
-                new Color(0.95f, 0.12f, 0.10f)
+                new Color(1f, 0.62f, 0.06f)
             };
-
-            Transform movingMarble = null;
-            for (int i = 0; i < marbleCount; i++)
+            int[,] layout = { { 0, 1, 2, 0 }, { 1, 2, 0, 1 }, { 2, 0, 1, 2 } };
+            int marbleId = 1;
+            for (int tubeIndex = 0; tubeIndex < 3; tubeIndex++)
             {
-                var marble = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                marble.name = $"Marble {i + 1}";
-                marble.transform.position = new Vector3(-1.12f, -1.54f + i * 0.64f, -0.12f);
-                marble.transform.localScale = Vector3.one * 0.62f;
-                marble.GetComponent<Renderer>().material =
-                    MakeLitMaterial(palette[i % palette.Length], 0.08f, 0.96f);
-                marble.transform.SetParent(sourceTube.transform, true);
-                if (i == marbleCount - 1) movingMarble = marble.transform;
+                for (int level = 0; level < 4; level++)
+                {
+                    int colorIndex = layout[tubeIndex, level];
+                    var marble = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    marble.name = $"Marble {marbleId++}";
+                    marble.transform.localScale = Vector3.one * 0.62f;
+                    marble.GetComponent<Renderer>().material =
+                        MakeLitMaterial(palette[colorIndex], 0.08f, 0.96f);
+                    marble.transform.SetParent(tubes[tubeIndex], false);
+                    marble.transform.localPosition = new Vector3(0f, -1.34f + level * 0.64f, -0.12f);
+                }
             }
 
             var mover = gameObject.AddComponent<MarbleTransferDemo>();
-            mover.Configure(movingMarble, sourceTube.transform, targetTube.transform,
-                new Vector3(1.12f, -1.54f, -0.12f));
+            mover.Configure(tubes, 4);
         }
 
         private void AddTubeHitCollider(Transform tube)
