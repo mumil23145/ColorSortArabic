@@ -12,7 +12,9 @@ Unity 6.0.32f1 with URP 17.0.3. Open the `UnityPrototype` folder as a separate U
 - Twelve glossy marbles across three colors.
 - Select a source tube and then a destination tube. A move is valid only when the destination is empty or its top marble matches the moving marble, and the destination has free capacity.
 - Top-marble transfer uses a curved, eased animation with a short settling response.
-- An Undo button reverses the latest completed move with an animated return. The move history is kept for the current play session.
+- An Undo button reverses the latest completed move with an animated return.
+- A Restart button restores every marble to its authored starting tube and position, clears move history, and cancels the current selection.
+- A move counter displays the number of completed moves that remain in the undo history.
 - A basic solved-board check reports completion when every non-empty tube is full and contains one color.
 
 ## Visual direction and limitations
@@ -21,11 +23,11 @@ The scene uses a procedural dark-walnut stage, warm/cool lighting, glossy marble
 
 ## Validation
 
-The GitHub workflow checks project metadata and key source features, including color-match rules and undo. It is a static scaffold check; it does not compile C# in Unity or prove runtime behavior. The project still needs to be opened in the pinned Unity Editor, compiled, visually inspected, and built and tested on a physical Android device. Do not infer 60 FPS from Editor playback.
+The GitHub workflow checks project metadata and key source features, including color-match rules, undo, restart, and the move counter. It is a static scaffold check; it does not compile C# in Unity or prove runtime behavior. The project still needs to be opened in the pinned Unity Editor, compiled, visually inspected, and built and tested on a physical Android device. Do not infer 60 FPS from Editor playback.
 
 ## Remaining work
 
-- Add restart and level progression, then improve the game UI and feedback.
+- Add level progression, then improve the game UI and feedback.
 - Inspect tube mesh normals, transparency sorting, and proportions in Unity.
 - Compare the current mobile glass approximation with a more advanced rendering option.
 - Profile frame time, memory, thermal behavior, and APK size on the target Android device.
