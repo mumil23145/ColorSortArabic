@@ -385,7 +385,7 @@ namespace ColorSortArabic.Prototype
                     marble.SetParent(tubes[tubeIndex], false);
                     marble.localPosition = new Vector3(0f, -1.34f + count * stackSpacing, -0.12f);
                     Renderer renderer = marble.GetComponent<Renderer>();
-                    if (renderer != null) renderer.material.color = marblePalette[colorIndex];
+                    if (renderer != null) renderer.sharedMaterial.color = marblePalette[colorIndex];
                     initialState.Add(new InitialMarbleState
                     {
                         marble = marble,
