@@ -17,7 +17,6 @@ namespace ColorSortArabic.Prototype
         }
 
         [Header("Scene")]
-        [SerializeField] private int marbleCount = 4;
         [SerializeField] private float tubeHeight = 3.3f;
         [SerializeField] private float tubeRadius = 0.72f;
 
