@@ -34,7 +34,7 @@ The scene uses a procedural dark-walnut stage, warm/cool lighting, glossy marble
 
 ## Validation
 
-The GitHub workflow checks project metadata and key source features, including color-match rules, undo, restart, the move counter, and selected-tube highlighting. It is a static scaffold check; it does not compile C# in Unity or prove runtime behavior. The project still needs to be opened in the pinned Unity Editor, compiled, visually inspected, and built and tested on a physical Android device. Do not infer 60 FPS from Editor playback.
+The GitHub workflow checks project metadata and key source features, including color-match rules, undo, restart, the move counter, and selected-tube highlighting. It also checks balanced C# delimiters and verifies the authored puzzle's shortest solution. These are static checks; they do not compile C# in Unity or prove runtime behavior. The project still needs to be opened in the pinned Unity Editor, compiled, visually inspected, and built and tested on a physical Android device. Do not infer 60 FPS from Editor playback.
 
 ## Remaining work
 
