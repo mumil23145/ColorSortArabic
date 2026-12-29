@@ -95,7 +95,7 @@ namespace ColorSortArabic.Prototype
                 marble.transform.position = new Vector3(-1.12f, -1.54f + i * 0.64f, -0.12f);
                 marble.transform.localScale = Vector3.one * 0.62f;
                 marble.GetComponent<Renderer>().material =
-                    MakeLitMaterial(palette[i % palette.Length], 0.72f, 0.92f);
+                    MakeLitMaterial(palette[i % palette.Length], 0.08f, 0.96f);
                 marble.transform.SetParent(sourceTube.transform, true);
                 if (i == marbleCount - 1) movingMarble = marble.transform;
             }
@@ -131,6 +131,26 @@ namespace ColorSortArabic.Prototype
             rimFilter.sharedMesh = CreateTorusMesh(tubeRadius - 0.025f, 0.055f, 56, 10);
             rimRenderer.sharedMaterial = MakeLitMaterial(
                 new Color(0.55f, 0.72f, 0.86f), 0.68f, 0.94f);
+
+            // Narrow authored highlights imitate long studio reflections on glass.
+            CreateGlassHighlight(parent, new Vector3(-0.43f, 0f, -0.56f),
+                new Vector3(0.025f, tubeHeight * 0.36f, 0.025f), 0.78f);
+            CreateGlassHighlight(parent, new Vector3(0.47f, 0.52f, -0.48f),
+                new Vector3(0.018f, tubeHeight * 0.17f, 0.018f), 0.52f);
+        }
+
+        private void CreateGlassHighlight(Transform parent, Vector3 localPosition,
+            Vector3 localScale, float intensity)
+        {
+            var streak = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            streak.name = "Glass Reflection Streak";
+            streak.transform.SetParent(parent, false);
+            streak.transform.localPosition = localPosition;
+            streak.transform.localScale = localScale;
+            var collider = streak.GetComponent<Collider>();
+            if (collider != null) Destroy(collider);
+            streak.GetComponent<Renderer>().sharedMaterial = MakeLitMaterial(
+                new Color(0.68f, 0.86f, 1f) * intensity, 0.12f, 1f);
         }
 
         private static Mesh CreateTubeMesh(float outer, float inner, float height, int segments)
