@@ -19,6 +19,9 @@ Unity 6.0.32f1 with URP 17.0.3. Open the `UnityPrototype` folder as a separate U
 - A move counter displays the number of completed moves that remain in the undo history.
 - The HUD uses a translucent charcoal panel, warm gold action buttons, responsive sizing, and `Screen.safeArea` positioning for mobile layouts.
 - IMGUI styles and solid-color UI textures are created once and reused; the temporary textures are released when the controller is destroyed to avoid per-frame UI allocations.
+- The visual pass adds a warm stage accent, brushed-champagne tube feet, higher-quality highlights, MSAA, and anisotropic filtering for the walnut surface.
+- The procedural walnut texture is generated into a pixel buffer and uploaded in one operation rather than issuing one texture write per pixel.
+- These are authored visual and performance improvements; final appearance and frame-time still require Unity Editor and device inspection.
 - A basic solved-board check reports completion when every non-empty tube is full and contains one color.
 
 ## Visual direction and limitations
